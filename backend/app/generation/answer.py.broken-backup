@@ -1,0 +1,97 @@
+
+import json
+import os
+import re
+from pathlib import Path
+
+from dotenv import load_dotenv
+from groq import Groq
+
+from app.retrieval.hybrid_search import HybridRetriever
+from app.retrieval.reranker import CrossEncoderReranker
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+load_dotenv(PROJECT_ROOT / ".env")
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_MODEL = os.getenv(
+    "GROQ_MODEL",
+    "llama-3.3-70b-versatile"
+)
+
+
+def validate_citations(answer: str, citation_count: int):
+    """
+    Validate citation markers in an answer.
+
+    Accepts ASCII [Source 1] and full-width 【Source 1】 brackets,
+    including Unicode whitespace. Valid means at least one citation
+    exists and every referenced source index is in range.
+    """
+    markers = re.findall(
+        r"(?:\[|【)\s*Source\s*(\d+)\s*(?:\]|】)",
+        answer,
+        flags=re.IGNORECASE,
+    )
+
+    referenced = {int(marker) for marker in markers}
+
+    invalid = sorted(
+        index
+        for index in referenced
+        if index < 1 or index > citation_count
+    )
+
+    has_citations = bool(markers)
+
+    return {
+        "valid": has_citations and not invalid,
+        "referenced_sources": sorted(referenced),
+        "invalid_sources": invalid,
+        "has_citations": has_citations,
+    }
+
+
+def extract_json(text: str):
+    text = text.strip()
+
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1]
+        text = text.rsplit("```", 1)[0].strip()
+
+    return json.loads(text)
+
+
+class RAGEngine:
+
+    def __init__(self):
+
+        if not GROQ_API_KEY:
+            raise ValueError(
+                "GROQ_API_KEY missing. "
+                "Check your project-root .env file."
+            )
+
+        self.client = Groq(api_key=GROQ_API_KEY)
+        self.hybrid_retriever = HybridRetriever()
+        self.reranker = CrossEncoderReranker()
+
+    def retrieve(
+        self,
+        question: str,
+        top_k: int = 5,
+        candidate_k: int = 15,
+    ):
+        candidates = self.hybrid_retriever.search(
+            query=question,
+            top_k=candidate_k,
+            candidate_k=candidate_k,
+        )
+
+        return self.reranker.rerank_preserving_hybrid(
+            query=question,
+            documents=candidates,
+            top_k=top_k,
+            preserve_hybrid_top_n=2,
+        )

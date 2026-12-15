@@ -1,0 +1,543 @@
+
+import json
+import os
+import re
+from pathlib import Path
+
+from dotenv import load_dotenv
+from groq import Groq
+
+from app.retrieval.hybrid_search import HybridRetriever
+from app.retrieval.reranker import CrossEncoderReranker
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+load_dotenv(PROJECT_ROOT / ".env")
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_MODEL = os.getenv(
+    "GROQ_MODEL",
+    "llama-3.3-70b-versatile"
+)
+
+# Provisional rejection threshold calibrated on a small initial sample.
+# Recalibrate using a labeled evaluation set before production use.
+MIN_RELEVANCE_SCORE = -5.0
+
+
+def validate_citations(answer: str, citation_count: int):
+    """
+    Validate citation markers in an answer.
+
+    Accepts ASCII [Source 1] and full-width 【Source 1】 brackets,
+    including Unicode whitespace. Valid means at least one citation
+    exists and every referenced source index is in range.
+    """
+    markers = re.findall(
+        r"(?:\[|【)\s*Source\s*(\d+)\s*(?:\]|】)",
+        answer,
+        flags=re.IGNORECASE,
+    )
+
+    referenced = {int(marker) for marker in markers}
+
+    invalid = sorted(
+        index
+        for index in referenced
+        if index < 1 or index > citation_count
+    )
+
+    has_citations = bool(markers)
+
+    return {
+        "valid": has_citations and not invalid,
+        "referenced_sources": sorted(referenced),
+        "invalid_sources": invalid,
+        "has_citations": has_citations,
+}
+
+
+def extract_json(text: str):
+    text = text.strip()
+
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1]
+        text = text.rsplit("```", 1)[0].strip()
+
+    return json.loads(text)
+
+
+class RAGEngine:
+
+    def __init__(self):
+
+        if not GROQ_API_KEY:
+            raise ValueError(
+                "GROQ_API_KEY missing. "
+                "Check your project-root .env file."
+            )
+
+        self.client = Groq(api_key=GROQ_API_KEY)
+        self.hybrid_retriever = HybridRetriever()
+        self.reranker = CrossEncoderReranker()
+
+    def retrieve(
+        self,
+        question: str,
+        top_k: int = 5,
+        candidate_k: int = 15
+    ):
+
+        candidates = self.hybrid_retriever.search(
+            query=question,
+            top_k=candidate_k,
+            candidate_k=candidate_k
+        )
+
+        return self.reranker.rerank_preserving_hybrid(
+            query=question,
+            documents=candidates,
+            top_k=top_k,
+            preserve_hybrid_top_n=2
+        )
+
+    def _generate(self, question, context, correction_feedback=None):
+
+        correction = ""
+
+        if correction_feedback:
+            correction = f"""
+A previous answer had unsupported claims.
+
+Evaluator feedback:
+{correction_feedback}
+
+Rewrite the answer from scratch.
+Remove unsupported claims rather than trying to defend them.
+"""
+
+        prompt = f"""
+You are EvidencePilot, an evidence-grounded research assistant.
+
+Answer the question using ONLY the supplied context.
+
+Rules:
+- Do not invent facts or unsupported explanations.
+- If evidence is insufficient, say so.
+- Cite factual claims inline using [Source 1], [Source 2], etc.
+- Use only source indices present in the context.
+- Do not create a separate evidence section.
+- Do not repeat yourself.
+- Avoid raw LaTeX delimiters.
+- Be concise and direct.
+- Do not claim a source supports a fact unless it does.
+
+{correction}
+
+Context:
+{context}
+
+Question:
+{question}
+
+Answer:
+"""
+
+        response = self.client.chat.completions.create(
+            model=GROQ_MODEL,
+            temperature=0,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "Answer strictly from retrieved evidence. "
+                        "Never fabricate facts or citations."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": prompt,
+                },
+            ],
+        )
+
+        return (
+            response.choices[0].message.content or ""
+        ).strip()
+
+    def _evaluate_groundedness(
+        self,
+        answer,
+        citations,
+        retrieved_chunks
+    ):
+
+        evidence_map = {}
+
+        for citation in citations:
+
+            matching = [
+                chunk
+                for chunk in retrieved_chunks
+                if chunk.get("chunk_id") == citation.get("chunk_id")
+            ]
+
+            evidence_map[str(citation["source_index"])] = {
+                "citation": citation,
+                "text": [
+                    chunk.get("text", "")
+                    for chunk in matching
+                ],
+            }
+
+        prompt = f"""
+Evaluate factual claims in this answer strictly against
+the cited retrieved evidence.
+
+For each claim:
+- supported
+- contradicted
+- insufficient_evidence
+
+Do not use outside knowledge.
+Do not assume a citation supports a claim simply because
+the source index exists.
+
+Return ONLY JSON:
+
+{{
+  "claims": [
+    {{
+      "claim": "claim text",
+      "citations": [1],
+      "verdict": "supported",
+      "reason": "brief evidence-based reason"
+    }}
+  ],
+  "overall": "supported | partially_supported | unsupported",
+  "summary": "brief explanation"
+}}
+
+Answer:
+{answer}
+
+Evidence:
+{json.dumps(evidence_map, ensure_ascii=False)}
+"""
+
+        response = self.client.chat.completions.create(
+            model=GROQ_MODEL,
+            temperature=0,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a strict groundedness evaluator. "
+                        "Return valid JSON only."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": prompt,
+                },
+            ],
+        )
+
+        result = extract_json(
+            response.choices[0].message.content or "{}"
+        )
+
+        claims = result.get("claims", [])
+
+        supported = sum(
+            claim.get("verdict") == "supported"
+            for claim in claims
+        )
+
+        result["claim_count"] = len(claims)
+        result["supported_claim_count"] = supported
+        result["supported_claim_ratio"] = (
+            supported / len(claims)
+            if claims
+            else None
+        )
+
+        return result
+
+    def _evidence_relevance(self, retrieved_chunks):
+        """
+        Reject only clearly irrelevant retrieved evidence.
+
+        This is a conservative relevance filter, not a guarantee that
+        the evidence is sufficient to answer the user's question.
+        """
+        scores = [
+            float(chunk["reranker_score"])
+            for chunk in retrieved_chunks
+            if isinstance(chunk.get("reranker_score"), (int, float))
+        ]
+
+        # Fail open when score metadata is unavailable.
+        if not scores:
+            return {
+                "decision": "continue",
+                "reason": "reranker_scores_unavailable",
+                "max_score": None,
+            }
+
+        max_score = max(scores)
+
+        if max_score <= MIN_RELEVANCE_SCORE:
+            return {
+                "decision": "reject",
+                "reason": "all_retrieved_evidence_low_relevance",
+                "max_score": max_score,
+            }
+
+        return {
+            "decision": "continue",
+            "reason": "potentially_relevant_evidence",
+            "max_score": max_score,
+        }
+
+    def answer(self, question: str):
+
+        retrieved_chunks = self.retrieve(
+            question,
+            top_k=5,
+            candidate_k=15
+        )
+
+        if not retrieved_chunks:
+            return {
+                "answer": (
+                    "I could not find relevant evidence "
+                    "in the indexed documents."
+                ),
+                "citations": [],
+                "citation_validation": validate_citations("", 0),
+                "groundedness": None,
+                "verification_status": "no_evidence",
+                "regeneration_attempts": 0,
+                "retrieved_chunks": [],
+            }
+
+        relevance = self._evidence_relevance(retrieved_chunks)
+
+        if relevance["decision"] == "reject":
+            return {
+                "answer": (
+                    "I could not find sufficiently relevant evidence "
+                    "in the indexed documents to answer this question."
+                ),
+                "citations": [],
+                "citation_validation": validate_citations("", 0),
+                "groundedness": None,
+                "verification_status": "insufficient_relevance",
+                "regeneration_attempts": 0,
+                "retrieved_chunks": retrieved_chunks,
+                "relevance": relevance,
+            }
+
+        context_parts = []
+        citations = []
+
+        for i, chunk in enumerate(
+            retrieved_chunks,
+            start=1
+        ):
+
+            text = (
+                chunk.get("text")
+                or chunk.get("content")
+                or chunk.get("chunk")
+                or str(chunk)
+            )
+
+            source = chunk.get(
+                "source",
+                chunk.get("metadata", "Unknown source")
+            )
+
+            page = chunk.get("page")
+            chunk_id = chunk.get("chunk_id")
+
+            citation = {
+                "source_index": i,
+                "source": source,
+                "page": page,
+                "chunk_id": chunk_id,
+            }
+
+            citations.append(citation)
+
+            label = f"[Source {i}]"
+
+            if page is not None:
+                label += f" Page {page}"
+
+            if chunk_id:
+                label += f" Chunk {chunk_id}"
+
+            context_parts.append(f"{label}\n{text}")
+
+        context = "\n\n".join(context_parts)
+
+        # First answer generation.
+        generated_answer = self._generate(
+            question,
+            context
+        )
+
+        citation_validation = validate_citations(
+            generated_answer,
+            len(citations)
+        )
+
+        groundedness = self._evaluate_groundedness(
+            generated_answer,
+            citations,
+            retrieved_chunks
+        )
+
+        regeneration_attempts = 0
+
+        claims = groundedness.get("claims", [])
+
+        unsupported_claims = [
+            claim
+            for claim in claims
+            if claim.get("verdict") != "supported"
+        ]
+
+        invalid_citations = (
+            not citation_validation["valid"]
+            or not citation_validation["has_citations"]
+        )
+
+        needs_correction = (
+            bool(unsupported_claims)
+            or invalid_citations
+        )
+
+        # At most one corrective generation.
+        if needs_correction:
+
+            feedback = {
+                "unsupported_claims": unsupported_claims,
+                "invalid_citations": (
+                    citation_validation["invalid_sources"]
+                ),
+                "missing_citations": (
+                    not citation_validation["has_citations"]
+                ),
+                "judge_summary": groundedness.get("summary"),
+            }
+
+            corrected_answer = self._generate(
+                question,
+                context,
+                correction_feedback=json.dumps(
+                    feedback,
+                    ensure_ascii=False
+                )
+            )
+
+            regeneration_attempts = 1
+
+            corrected_validation = validate_citations(
+                corrected_answer,
+                len(citations)
+            )
+
+            corrected_groundedness = (
+                self._evaluate_groundedness(
+                    corrected_answer,
+                    citations,
+                    retrieved_chunks
+                )
+            )
+
+            generated_answer = corrected_answer
+            citation_validation = corrected_validation
+            groundedness = corrected_groundedness
+
+        claims = groundedness.get("claims", [])
+
+        remaining_unsupported = [
+            claim
+            for claim in claims
+            if claim.get("verdict") != "supported"
+        ]
+
+        answer_lower = generated_answer.lower()
+
+        abstention_phrases = [
+            "the supplied sources do not contain",
+            "the provided sources do not contain",
+            "the sources do not contain",
+            "cannot be provided from the given evidence",
+            "cannot answer from the provided evidence",
+            "insufficient evidence",
+            "not enough information in the provided context",
+            "i cannot determine from the provided sources",
+            "cannot be derived from the given evidence",
+        ]
+
+        is_abstention = any(
+            phrase in answer_lower
+            for phrase in abstention_phrases
+        )
+
+        if remaining_unsupported:
+            verification_status = "judge_failed"
+        elif is_abstention:
+            verification_status = "grounded_abstention"
+        elif (
+            citation_validation["valid"]
+            and citation_validation["has_citations"]
+        ):
+            verification_status = "judge_passed"
+        else:
+            verification_status = "citation_failure"
+
+
+        return {
+            "answer": generated_answer,
+            "citations": citations,
+            "citation_validation": citation_validation,
+            "groundedness": groundedness,
+            "verification_status": verification_status,
+            "regeneration_attempts": regeneration_attempts,
+            "retrieved_chunks": retrieved_chunks,
+            "relevance": relevance,
+        }
+
+
+if __name__ == "__main__":
+
+    engine = RAGEngine()
+
+    result = engine.answer(
+        "What is the Transformer architecture?"
+    )
+
+    print("\nANSWER:\n")
+    print(result["answer"])
+
+    print("\nVERIFICATION STATUS:\n")
+    print(result["verification_status"])
+
+    print("\nGROUNDEDNESS:\n")
+    print(json.dumps(
+        result["groundedness"],
+        indent=2,
+        ensure_ascii=False
+    ))
+
+    print("\nCITATIONS:\n")
+    print(json.dumps(
+        result["citations"],
+        indent=2,
+        ensure_ascii=False
+    ))

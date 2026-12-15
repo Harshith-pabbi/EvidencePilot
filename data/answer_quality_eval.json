@@ -1,0 +1,14 @@
+[
+  {
+    "question": "Why is attention useful in Transformer models?",
+    "answer": "PLACEHOLDER",
+    "evidence": "PLACEHOLDER",
+    "expected_abstention": false
+  },
+  {
+    "question": "What does the paper say about quantum teleportation?",
+    "answer": "PLACEHOLDER",
+    "evidence": "No supporting evidence retrieved.",
+    "expected_abstention": true
+  }
+]

@@ -1,0 +1,727 @@
+[
+  {
+    "question": "What is the Transformer architecture?",
+    "candidates": [
+      {
+        "chunk_id": "chunk_11",
+        "rrf_score": 0.032266458495966696,
+        "text": "Figure 1: The Transformer - model architecture.\n\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n\n3.1 Encoder and Decoder Stacks\nEncoder: The encoder is composed of a stack of N = 6 identical layers.\n\nEach layer has two\nsub-layers.\n\nThe first is a multi-head self-attention mechanism, and the second is a simple, position-\nwise fully connected feed-forward network.\n\nWe employ a residual connection [11] around each of\nthe two sub-layers, followed by layer normalization [1].\n\nThat is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself.",
+        "source": "1706.03762v7.pdf",
+        "page": 3
+      },
+      {
+        "chunk_id": "chunk_39",
+        "rrf_score": 0.031754032258064516,
+        "text": "Table 3: Variations on the Transformer architecture.\n\nUnlisted values are identical to those of the base\nmodel.\n\nAll metrics are on the English-to-German translation development set, newstest2013.\n\nListed\nperplexities are per-wordpiece, according to our byte-pair encoding, and should not be compared to\nper-word perplexities.",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      },
+      {
+        "chunk_id": "chunk_10",
+        "rrf_score": 0.030536130536130537,
+        "text": "In the following sections, we will describe the Transformer, motivate\nself-attention and discuss its advantages over models such as [17, 18] and [9].\n\n3 Model Architecture\nMost competitive neural sequence transduction models have an encoder-decoder structure [5, 2, 35].\n\nHere, the encoder maps an input sequence of symbol representations (x1, ..., xn) to a sequence\nof continuous representations z = (z1, ..., zn).\n\nGiven z, the decoder then generates an output\nsequence (y1, ..., ym) of symbols one element at a time.\n\nAt each step the model is auto-regressive\n[10], consuming the previously generated symbols as additional input when generating the next.\n\n2",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_7",
+        "rrf_score": 0.029850746268656716,
+        "text": "In all but a few cases [27], however, such attention mechanisms\nare used in conjunction with a recurrent network.\n\nIn this work we propose the Transformer, a model architecture eschewing recurrence and instead\nrelying entirely on an attention mechanism to draw global dependencies between input and output.\n\nThe Transformer allows for significantly more parallelization and can reach a new state of the art in\ntranslation quality after being trained for as little as twelve hours on eight P100 GPUs.\n\n2 Background\nThe goal of reducing sequential computation also forms the foundation of the Extended Neural GPU\n[16], ByteNet [18] and ConvS2S [9], all of which use convolutional neural networks as basic building\nblock, computing hidden representations in parallel for all input and output positions.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_34",
+        "rrf_score": 0.029513888888888888,
+        "text": "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art models on the\nEnglish-to-German and English-to-French newstest2014 tests at a fraction of the training cost.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_19",
+        "rrf_score": 0.029386529386529386,
+        "text": "In this work we employ h = 8 parallel attention layers, or heads.\n\nFor each of these we use\ndk = dv = dmodel/h = 64.\n\nDue to the reduced dimension of each head, the total computational cost\nis similar to that of single-head attention with full dimensionality.\n\n3.2.3 Applications of Attention in our Model\nThe Transformer uses multi-head attention in three different ways:\n• In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer,\nand the memory keys and values come from the output of the encoder.\n\nThis allows every\nposition in the decoder to attend over all positions in the input sequence.\n\nThis mimics the\ntypical encoder-decoder attention mechanisms in sequence-to-sequence models such as\n[38, 2, 9].\n\n• The encoder contains self-attention layers.",
+        "source": "1706.03762v7.pdf",
+        "page": 5
+      },
+      {
+        "chunk_id": "chunk_1",
+        "rrf_score": 0.028850145288501453,
+        "text": "The best\nperforming models also connect the encoder and decoder through an attention\nmechanism.\n\nWe propose a new simple network architecture, the Transformer,\nbased solely on attention mechanisms, dispensing with recurrence and convolutions\nentirely.\n\nExperiments on two machine translation tasks show these models to\nbe superior in quality while being more parallelizable and requiring significantly\nless time to train.\n\nOur model achieves 28.4 BLEU on the WMT 2014 English-\nto-German translation task, improving over the existing best results, including\nensembles, by over 2 BLEU.",
+        "source": "1706.03762v7.pdf",
+        "page": 1
+      },
+      {
+        "chunk_id": "chunk_8",
+        "rrf_score": 0.02871794871794872,
+        "text": "In these models,\nthe number of operations required to relate signals from two arbitrary input or output positions grows\nin the distance between positions, linearly for ConvS2S and logarithmically for ByteNet.\n\nThis makes\nit more difficult to learn dependencies between distant positions [12].\n\nIn the Transformer this is\nreduced to a constant number of operations, albeit at the cost of reduced effective resolution due\nto averaging attention-weighted positions, an effect we counteract with Multi-Head Attention as\ndescribed in section 3.2.\n\nSelf-attention, sometimes called intra-attention is an attention mechanism relating different positions\nof a single sequence in order to compute a representation of the sequence.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_2",
+        "rrf_score": 0.02857142857142857,
+        "text": "On the WMT 2014 English-to-French translation task,\nour model establishes a new single-model state-of-the-art BLEU score of 41.8 after\ntraining for 3.5 days on eight GPUs, a small fraction of the training costs of the\nbest models from the literature.\n\nWe show that the Transformer generalizes well to\nother tasks by applying it successfully to English constituency parsing both with\nlarge and limited training data.\n\n∗Equal contribution.\n\nListing order is random.\n\nJakob proposed replacing RNNs with self-attention and started\nthe effort to evaluate this idea.\n\nAshish, with Illia, designed and implemented the first Transformer models and\nhas been crucially involved in every aspect of this work.",
+        "source": "1706.03762v7.pdf",
+        "page": 1
+      },
+      {
+        "chunk_id": "chunk_36",
+        "rrf_score": 0.02797339593114241,
+        "text": "For the base model, we use a rate of\nPdrop = 0.1.\n\nLabel Smoothing During training, we employed label smoothing of value ϵls = 0.1 [36].\n\nThis\nhurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score.\n\n6 Results\n6.1 Machine Translation\nOn the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big)\nin Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0\nBLEU, establishing a new state-of-the-art BLEU score of 28.4.\n\nThe configuration of this model is\nlisted in the bottom line of Table 3.\n\nTraining took 3.5 days on 8 P100 GPUs.\n\nEven our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_47",
+        "rrf_score": 0.027205882352941177,
+        "text": "We are excited about the future of attention-based models and plan to apply them to other tasks.\n\nWe\nplan to extend the Transformer to problems involving input and output modalities other than text and\nto investigate local, restricted attention mechanisms to efficiently handle large inputs and outputs\nsuch as images, audio and video.\n\nMaking generation less sequential is another research goals of ours.\n\nThe code we used to train and evaluate our models is available at https://github.com/\ntensorflow/tensor2tensor.\n\nAcknowledgements We are grateful to Nal Kalchbrenner and Stephan Gouws for their fruitful\ncomments, corrections and inspiration.\n\nReferences\n[1] Jimmy Lei Ba, Jamie Ryan Kiros, and Geoffrey E Hinton.\n\nLayer normalization.\n\narXiv preprint\narXiv:1607.06450, 2016.",
+        "source": "1706.03762v7.pdf",
+        "page": 10
+      },
+      {
+        "chunk_id": "chunk_42",
+        "rrf_score": 0.02715098147128967,
+        "text": "In row (E) we replace our\nsinusoidal positional encoding with learned positional embeddings [9], and observe nearly identical\nresults to the base model.\n\n6.3 English Constituency Parsing\nTo evaluate if the Transformer can generalize to other tasks we performed experiments on English\nconstituency parsing.\n\nThis task presents specific challenges: the output is subject to strong structural\nconstraints and is significantly longer than the input.\n\nFurthermore, RNN sequence-to-sequence\nmodels have not been able to attain state-of-the-art results in small-data regimes [37].\n\nWe trained a 4-layer transformer with dmodel = 1024 on the Wall Street Journal (WSJ) portion of the\nPenn Treebank [25], about 40K training sentences.",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      },
+      {
+        "chunk_id": "chunk_46",
+        "rrf_score": 0.027031963470319637,
+        "text": "7 Conclusion\nIn this work, we presented the Transformer, the first sequence transduction model based entirely on\nattention, replacing the recurrent layers most commonly used in encoder-decoder architectures with\nmulti-headed self-attention.\n\nFor translation tasks, the Transformer can be trained significantly faster than architectures based\non recurrent or convolutional layers.\n\nOn both WMT 2014 English-to-German and WMT 2014\nEnglish-to-French translation tasks, we achieve a new state of the art.\n\nIn the former task our best\nmodel outperforms even all previously reported ensembles.\n\nWe are excited about the future of attention-based models and plan to apply them to other tasks.",
+        "source": "1706.03762v7.pdf",
+        "page": 10
+      },
+      {
+        "chunk_id": "chunk_35",
+        "rrf_score": 0.02667140825035562,
+        "text": "Model\nBLEU Training Cost (FLOPs)\nEN-DE EN-FR EN-DE EN-FR\nByteNet [18] 23.75\nDeep-Att + PosUnk [39] 39.2 1.0 · 1020\nGNMT + RL [38] 24.6 39.92 2.3 · 1019 1.4 · 1020\nConvS2S [9] 25.16 40.46 9.6 · 1018 1.5 · 1020\nMoE [32] 26.03 40.56 2.0 · 1019 1.2 · 1020\nDeep-Att + PosUnk Ensemble [39] 40.4 8.0 · 1020\nGNMT + RL Ensemble [38] 26.30 41.16 1.8 · 1020 1.1 · 1021\nConvS2S Ensemble [9] 26.36 41.29 7.7 · 1019 1.2 · 1021\nTransformer (base model) 27.3 38.1 3.3 · 1018\nTransformer (big) 28.4 41.8 2.3 · 1019\nResidual Dropout We apply dropout [33] to the output of each sub-layer, before it is added to the\nsub-layer input and normalized.\n\nIn addition, we apply dropout to the sums of the embeddings and the\npositional encodings in both the encoder and decoder stacks.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_9",
+        "rrf_score": 0.026144907723855092,
+        "text": "Self-attention has been\nused successfully in a variety of tasks including reading comprehension, abstractive summarization,\ntextual entailment and learning task-independent sentence representations [4, 27, 28, 22].\n\nEnd-to-end memory networks are based on a recurrent attention mechanism instead of sequence-\naligned recurrence and have been shown to perform well on simple-language question answering and\nlanguage modeling tasks [34].\n\nTo the best of our knowledge, however, the Transformer is the first transduction model relying\nentirely on self-attention to compute representations of its input and output without using sequence-\naligned RNNs or convolution.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_37",
+        "rrf_score": 0.025478740668614087,
+        "text": "On the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0,\noutperforming all of the previously published single models, at less than 1/4 the training cost of the\nprevious state-of-the-art model.\n\nThe Transformer (big) model trained for English-to-French used\ndropout rate Pdrop = 0.1, instead of 0.3.\n\nFor the base models, we used a single model obtained by averaging the last 5 checkpoints, which\nwere written at 10-minute intervals.\n\nFor the big models, we averaged the last 20 checkpoints.\n\nWe\nused beam search with a beam size of 4 and length penalty α = 0.6 [38].\n\nThese hyperparameters\nwere chosen after experimentation on the development set.\n\nWe set the maximum output length during\ninference to input length + 50, but terminate early when possible [38].",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_45",
+        "rrf_score": 0.02532051282051282,
+        "text": "(2015) [23] multi-task 93.0\nDyer et al.\n\n(2016) [8] generative 93.3\nincreased the maximum output length to input length + 300.\n\nWe used a beam size of 21 and α = 0.3\nfor both WSJ only and the semi-supervised setting.\n\nOur results in Table 4 show that despite the lack of task-specific tuning our model performs sur-\nprisingly well, yielding better results than all previously reported models with the exception of the\nRecurrent Neural Network Grammar [8].\n\nIn contrast to RNN sequence-to-sequence models [37], the Transformer outperforms the Berkeley-\nParser [29] even when training only on the WSJ training set of 40K sentences.",
+        "source": "1706.03762v7.pdf",
+        "page": 10
+      },
+      {
+        "chunk_id": "chunk_63",
+        "rrf_score": 0.01639344262295082,
+        "text": "Input-Input Layer5\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nInput-Input Layer5\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nFigure 5: Many of the attention heads exhibit behaviour that seems related to the structure of the\nsentence.\n\nWe give two such examples above, from two different heads from the encoder self-attention\nat layer 5 of 6.",
+        "source": "1706.03762v7.pdf",
+        "page": 15
+      },
+      {
+        "chunk_id": "chunk_61",
+        "rrf_score": 0.016129032258064516,
+        "text": "Input-Input Layer5\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nInput-Input Layer5\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nFigure 4: Two attention heads, also in layer 5 of 6, apparently involved in anaphora resolution.\n\nTop:\nFull attentions for head 5.\n\nBottom: Isolated attentions from just the word ‘its’ for attention heads 5\nand 6.",
+        "source": "1706.03762v7.pdf",
+        "page": 14
+      },
+      {
+        "chunk_id": "chunk_57",
+        "rrf_score": 0.014705882352941176,
+        "text": "[35] Ilya Sutskever, Oriol Vinyals, and Quoc VV Le.\n\nSequence to sequence learning with neural\nnetworks.\n\nIn Advances in Neural Information Processing Systems, pages 3104–3112, 2014.\n\n[36] Christian Szegedy, Vincent Vanhoucke, Sergey Ioffe, Jonathon Shlens, and Zbigniew Wojna.\n\nRethinking the inception architecture for computer vision.\n\nCoRR, abs/1512.00567, 2015.\n\n[37] Vinyals & Kaiser, Koo, Petrov, Sutskever, and Hinton.\n\nGrammar as a foreign language.\n\nIn\nAdvances in Neural Information Processing Systems, 2015.\n\n[38] Yonghui Wu, Mike Schuster, Zhifeng Chen, Quoc V Le, Mohammad Norouzi, Wolfgang\nMacherey, Maxim Krikun, Yuan Cao, Qin Gao, Klaus Macherey, et al.\n\nGoogle’s neural machine\ntranslation system: Bridging the gap between human and machine translation.",
+        "source": "1706.03762v7.pdf",
+        "page": 12
+      }
+    ]
+  },
+  {
+    "question": "How does multi-head attention work?",
+    "candidates": [
+      {
+        "chunk_id": "chunk_19",
+        "rrf_score": 0.03177805800756621,
+        "text": "In this work we employ h = 8 parallel attention layers, or heads.\n\nFor each of these we use\ndk = dv = dmodel/h = 64.\n\nDue to the reduced dimension of each head, the total computational cost\nis similar to that of single-head attention with full dimensionality.\n\n3.2.3 Applications of Attention in our Model\nThe Transformer uses multi-head attention in three different ways:\n• In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer,\nand the memory keys and values come from the output of the encoder.\n\nThis allows every\nposition in the decoder to attend over all positions in the input sequence.\n\nThis mimics the\ntypical encoder-decoder attention mechanisms in sequence-to-sequence models such as\n[38, 2, 9].\n\n• The encoder contains self-attention layers.",
+        "source": "1706.03762v7.pdf",
+        "page": 5
+      },
+      {
+        "chunk_id": "chunk_18",
+        "rrf_score": 0.031746031746031744,
+        "text": "output values.\n\nThese are concatenated and once again projected, resulting in the final values, as\ndepicted in Figure 2.\n\nMulti-head attention allows the model to jointly attend to information from different representation\nsubspaces at different positions.\n\nWith a single attention head, averaging inhibits this.\n\nMultiHead(Q, K, V ) = Concat(head1, ..., headh)W O\nwhere headi = Attention(QW Q i , KW K i , V W V i )\nWhere the projections are parameter matrices W Q i ∈ Rdmodel×dk, W K i ∈ Rdmodel×dk, W V i ∈ Rdmodel×dv\nand W O ∈ Rhdv×dmodel.\n\nIn this work we employ h = 8 parallel attention layers, or heads.\n\nFor each of these we use\ndk = dv = dmodel/h = 64.",
+        "source": "1706.03762v7.pdf",
+        "page": 5
+      },
+      {
+        "chunk_id": "chunk_8",
+        "rrf_score": 0.030776515151515152,
+        "text": "In these models,\nthe number of operations required to relate signals from two arbitrary input or output positions grows\nin the distance between positions, linearly for ConvS2S and logarithmically for ByteNet.\n\nThis makes\nit more difficult to learn dependencies between distant positions [12].\n\nIn the Transformer this is\nreduced to a constant number of operations, albeit at the cost of reduced effective resolution due\nto averaging attention-weighted positions, an effect we counteract with Multi-Head Attention as\ndescribed in section 3.2.\n\nSelf-attention, sometimes called intra-attention is an attention mechanism relating different positions\nof a single sequence in order to compute a representation of the sequence.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_14",
+        "rrf_score": 0.030117753623188408,
+        "text": "Scaled Dot-Product Attention\n Multi-Head Attention\nFigure 2: (left) Scaled Dot-Product Attention.\n\n(right) Multi-Head Attention consists of several\nattention layers running in parallel.\n\nof the values, where the weight assigned to each value is computed by a compatibility function of the\nquery with the corresponding key.\n\n3.2.1 Scaled Dot-Product Attention\nWe call our particular attention \"Scaled Dot-Product Attention\" (Figure 2).\n\nThe input consists of\nqueries and keys of dimension dk, and values of dimension dv.\n\nWe compute the dot products of the\nquery with all keys, divide each by √dk, and apply a softmax function to obtain the weights on the\nvalues.\n\nIn practice, we compute the attention function on a set of queries simultaneously, packed together\ninto a matrix Q.",
+        "source": "1706.03762v7.pdf",
+        "page": 4
+      },
+      {
+        "chunk_id": "chunk_62",
+        "rrf_score": 0.030017921146953404,
+        "text": "Top:\nFull attentions for head 5.\n\nBottom: Isolated attentions from just the word ‘its’ for attention heads 5\nand 6.\n\nNote that the attentions are very sharp for this word.\n\n14",
+        "source": "1706.03762v7.pdf",
+        "page": 14
+      },
+      {
+        "chunk_id": "chunk_3",
+        "rrf_score": 0.029116045245077504,
+        "text": "Noam proposed scaled dot-product attention, multi-head\nattention and the parameter-free position representation and became the other person involved in nearly every\ndetail.\n\nNiki designed, implemented, tuned and evaluated countless model variants in our original codebase and\ntensor2tensor.\n\nLlion also experimented with novel model variants, was responsible for our initial codebase, and\nefficient inference and visualizations.\n\nLukasz and Aidan spent countless long days designing various parts of and\nimplementing tensor2tensor, replacing our earlier codebase, greatly improving results and massively accelerating\nour research.\n\n†Work performed while at Google Brain.\n\n‡Work performed while at Google Research.",
+        "source": "1706.03762v7.pdf",
+        "page": 1
+      },
+      {
+        "chunk_id": "chunk_17",
+        "rrf_score": 0.02877846790890269,
+        "text": "To counteract this effect, we scale the dot products by 1√dk .\n\n3.2.2 Multi-Head Attention\nInstead of performing a single attention function with dmodel-dimensional keys, values and queries,\nwe found it beneficial to linearly project the queries, keys and values h times with different, learned\nlinear projections to dk, dk and dv dimensions, respectively.\n\nOn each of these projected versions of\nqueries, keys and values we then perform the attention function in parallel, yielding dv-dimensional\n4To illustrate why the dot products get large, assume that the components of q and k are independent random\nvariables with mean 0 and variance 1.\n\nThen their dot product, q · k = ∑dk i=1 qiki, has mean 0 and variance dk.\n\n4",
+        "source": "1706.03762v7.pdf",
+        "page": 4
+      },
+      {
+        "chunk_id": "chunk_11",
+        "rrf_score": 0.02797339593114241,
+        "text": "Figure 1: The Transformer - model architecture.\n\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n\n3.1 Encoder and Decoder Stacks\nEncoder: The encoder is composed of a stack of N = 6 identical layers.\n\nEach layer has two\nsub-layers.\n\nThe first is a multi-head self-attention mechanism, and the second is a simple, position-\nwise fully connected feed-forward network.\n\nWe employ a residual connection [11] around each of\nthe two sub-layers, followed by layer normalization [1].\n\nThat is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself.",
+        "source": "1706.03762v7.pdf",
+        "page": 3
+      },
+      {
+        "chunk_id": "chunk_15",
+        "rrf_score": 0.026856524873828405,
+        "text": "In practice, we compute the attention function on a set of queries simultaneously, packed together\ninto a matrix Q.\n\nThe keys and values are also packed together into matrices K and V .\n\nWe compute\nthe matrix of outputs as:\nAttention(Q, K, V ) = softmax(QKT √dk )V (1)\nThe two most commonly used attention functions are additive attention [2], and dot-product (multi-\nplicative) attention.\n\nDot-product attention is identical to our algorithm, except for the scaling factor\nof 1√dk .\n\nAdditive attention computes the compatibility function using a feed-forward network with a single hidden layer.",
+        "source": "1706.03762v7.pdf",
+        "page": 4
+      },
+      {
+        "chunk_id": "chunk_61",
+        "rrf_score": 0.02651914295749912,
+        "text": "Input-Input Layer5\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nInput-Input Layer5\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nFigure 4: Two attention heads, also in layer 5 of 6, apparently involved in anaphora resolution.\n\nTop:\nFull attentions for head 5.\n\nBottom: Isolated attentions from just the word ‘its’ for attention heads 5\nand 6.",
+        "source": "1706.03762v7.pdf",
+        "page": 14
+      },
+      {
+        "chunk_id": "chunk_41",
+        "rrf_score": 0.026153846153846153,
+        "text": "We present these results in Table 3.\n\nIn Table 3 rows (A), we vary the number of attention heads and the attention key and value dimensions,\nkeeping the amount of computation constant, as described in Section 3.2.2.\n\nWhile single-head\nattention is 0.9 BLEU worse than the best setting, quality also drops off with too many heads.\n\nIn Table 3 rows (B), we observe that reducing the attention key size dk hurts model quality.\n\nThis\nsuggests that determining compatibility is not easy and that a more sophisticated compatibility\nfunction than dot product may be beneficial.\n\nWe further observe in rows (C) and (D) that, as expected,\nbigger models are better, and dropout is very helpful in avoiding over-fitting.",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      },
+      {
+        "chunk_id": "chunk_6",
+        "rrf_score": 0.02548701298701299,
+        "text": "This inherently\nsequential nature precludes parallelization within training examples, which becomes critical at longer\nsequence lengths, as memory constraints limit batching across examples.\n\nRecent work has achieved\nsignificant improvements in computational efficiency through factorization tricks [21] and conditional\ncomputation [32], while also improving model performance in case of the latter.\n\nThe fundamental\nconstraint of sequential computation, however, remains.\n\nAttention mechanisms have become an integral part of compelling sequence modeling and transduc-\ntion models in various tasks, allowing modeling of dependencies without regard to their distance in\nthe input or output sequences [2, 19].",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_64",
+        "rrf_score": 0.01639344262295082,
+        "text": "We give two such examples above, from two different heads from the encoder self-attention\nat layer 5 of 6.\n\nThe heads clearly learned to perform different tasks.\n\n15",
+        "source": "1706.03762v7.pdf",
+        "page": 15
+      },
+      {
+        "chunk_id": "chunk_29",
+        "rrf_score": 0.015384615384615385,
+        "text": "length n is smaller than the representation dimensionality d, which is most often the case with\nsentence representations used by state-of-the-art models in machine translations, such as word-piece\n[38] and byte-pair [31] representations.\n\nTo improve computational performance for tasks involving\nvery long sequences, self-attention could be restricted to considering only a neighborhood of size r in\nthe input sequence centered around the respective output position.\n\nThis would increase the maximum\npath length to O(n/r).\n\nWe plan to investigate this approach further in future work.\n\nA single convolutional layer with kernel width k < n does not connect all pairs of input and output\npositions.",
+        "source": "1706.03762v7.pdf",
+        "page": 7
+      },
+      {
+        "chunk_id": "chunk_13",
+        "rrf_score": 0.015151515151515152,
+        "text": "This\nmasking, combined with fact that the output embeddings are offset by one position, ensures that the\npredictions for position i can depend only on the known outputs at positions less than i.\n\n3.2 Attention\nAn attention function can be described as mapping a query and a set of key-value pairs to an output,\nwhere the query, keys, values, and output are all vectors.\n\nThe output is computed as a weighted sum\n3",
+        "source": "1706.03762v7.pdf",
+        "page": 3
+      },
+      {
+        "chunk_id": "chunk_59",
+        "rrf_score": 0.014925373134328358,
+        "text": "Attention Visualizations\nInput-Input Layer5\nIt\nis\nin\nthis\nspirit\nthat\na\nmajority\nof\nAmerican\ngovernments\nhave\npassed\nnew\nlaws\nsince\n2009\nmaking\nthe\nregistration\nor\nvoting\nprocess\nmore\ndifficult\n.\n\n<EOS>\n<pad>\n<pad>\n<pad>\n<pad>\n<pad>\n<pad>\nIt\nis\nin\nthis\nspirit\nthat\na\nmajority\nof\nAmerican\ngovernments\nhave\npassed\nnew\nlaws\nsince\n2009\nmaking\nthe\nregistration\nor\nvoting\nprocess\nmore\ndifficult\n.\n\n<EOS>\n<pad>\n<pad>\n<pad>\n<pad>\n<pad>\n<pad>\nFigure 3: An example of the attention mechanism following long-distance dependencies in the\nencoder self-attention in layer 5 of 6.\n\nMany of the attention heads attend to a distant dependency of\nthe verb ‘making’, completing the phrase ‘making...more difficult’.\n\nAttentions here shown only for\nthe word ‘making’.\n\nDifferent colors represent different heads.",
+        "source": "1706.03762v7.pdf",
+        "page": 13
+      },
+      {
+        "chunk_id": "chunk_46",
+        "rrf_score": 0.014925373134328358,
+        "text": "7 Conclusion\nIn this work, we presented the Transformer, the first sequence transduction model based entirely on\nattention, replacing the recurrent layers most commonly used in encoder-decoder architectures with\nmulti-headed self-attention.\n\nFor translation tasks, the Transformer can be trained significantly faster than architectures based\non recurrent or convolutional layers.\n\nOn both WMT 2014 English-to-German and WMT 2014\nEnglish-to-French translation tasks, we achieve a new state of the art.\n\nIn the former task our best\nmodel outperforms even all previously reported ensembles.\n\nWe are excited about the future of attention-based models and plan to apply them to other tasks.",
+        "source": "1706.03762v7.pdf",
+        "page": 10
+      },
+      {
+        "chunk_id": "chunk_31",
+        "rrf_score": 0.014705882352941176,
+        "text": "As side benefit, self-attention could yield more interpretable models.\n\nWe inspect attention distributions\nfrom our models and present and discuss examples in the appendix.\n\nNot only do individual attention\nheads clearly learn to perform different tasks, many appear to exhibit behavior related to the syntactic\nand semantic structure of the sentences.\n\n5 Training\nThis section describes the training regime for our models.\n\n5.1 Training Data and Batching\nWe trained on the standard WMT 2014 English-German dataset consisting of about 4.5 million\nsentence pairs.\n\nSentences were encoded using byte-pair encoding [3], which has a shared source-\ntarget vocabulary of about 37000 tokens.",
+        "source": "1706.03762v7.pdf",
+        "page": 7
+      },
+      {
+        "chunk_id": "chunk_12",
+        "rrf_score": 0.014705882352941176,
+        "text": "To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\n\nDecoder: The decoder is also composed of a stack of N = 6 identical layers.\n\nIn addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack.\n\nSimilar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization.\n\nWe also modify the self-attention\nsub-layer in the decoder stack to prevent positions from attending to subsequent positions.",
+        "source": "1706.03762v7.pdf",
+        "page": 3
+      },
+      {
+        "chunk_id": "chunk_30",
+        "rrf_score": 0.014285714285714285,
+        "text": "A single convolutional layer with kernel width k < n does not connect all pairs of input and output\npositions.\n\nDoing so requires a stack of O(n/k) convolutional layers in the case of contiguous kernels,\nor O(logk(n)) in the case of dilated convolutions [18], increasing the length of the longest paths\nbetween any two positions in the network.\n\nConvolutional layers are generally more expensive than\nrecurrent layers, by a factor of k.\n\nSeparable convolutions [6], however, decrease the complexity\nconsiderably, to O(k · n · d + n · d2).\n\nEven with k = n, however, the complexity of a separable\nconvolution is equal to the combination of a self-attention layer and a point-wise feed-forward layer,\nthe approach we take in our model.",
+        "source": "1706.03762v7.pdf",
+        "page": 7
+      }
+    ]
+  },
+  {
+    "question": "Why does the Transformer use positional encoding?",
+    "candidates": [
+      {
+        "chunk_id": "chunk_39",
+        "rrf_score": 0.03177805800756621,
+        "text": "Table 3: Variations on the Transformer architecture.\n\nUnlisted values are identical to those of the base\nmodel.\n\nAll metrics are on the English-to-German translation development set, newstest2013.\n\nListed\nperplexities are per-wordpiece, according to our byte-pair encoding, and should not be compared to\nper-word perplexities.",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      },
+      {
+        "chunk_id": "chunk_24",
+        "rrf_score": 0.03131881575727918,
+        "text": "To this end, we add \"positional encodings\" to the input embeddings at the\nbottoms of the encoder and decoder stacks.\n\nThe positional encodings have the same dimension dmodel\nas the embeddings, so that the two can be summed.\n\nThere are many choices of positional encodings,\nlearned and fixed [9].\n\nIn this work, we use sine and cosine functions of different frequencies:\nP E(pos,2i) = sin(pos/100002i/dmodel)\nP E(pos,2i+1) = cos(pos/100002i/dmodel)\nwhere pos is the position and i is the dimension.\n\nThat is, each dimension of the positional encoding\ncorresponds to a sinusoid.\n\nThe wavelengths form a geometric progression from 2π to 10000 · 2π.",
+        "source": "1706.03762v7.pdf",
+        "page": 6
+      },
+      {
+        "chunk_id": "chunk_42",
+        "rrf_score": 0.030621785881252923,
+        "text": "In row (E) we replace our\nsinusoidal positional encoding with learned positional embeddings [9], and observe nearly identical\nresults to the base model.\n\n6.3 English Constituency Parsing\nTo evaluate if the Transformer can generalize to other tasks we performed experiments on English\nconstituency parsing.\n\nThis task presents specific challenges: the output is subject to strong structural\nconstraints and is significantly longer than the input.\n\nFurthermore, RNN sequence-to-sequence\nmodels have not been able to attain state-of-the-art results in small-data regimes [37].\n\nWe trained a 4-layer transformer with dmodel = 1024 on the Wall Street Journal (WSJ) portion of the\nPenn Treebank [25], about 40K training sentences.",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      },
+      {
+        "chunk_id": "chunk_19",
+        "rrf_score": 0.029083245521601686,
+        "text": "In this work we employ h = 8 parallel attention layers, or heads.\n\nFor each of these we use\ndk = dv = dmodel/h = 64.\n\nDue to the reduced dimension of each head, the total computational cost\nis similar to that of single-head attention with full dimensionality.\n\n3.2.3 Applications of Attention in our Model\nThe Transformer uses multi-head attention in three different ways:\n• In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer,\nand the memory keys and values come from the output of the encoder.\n\nThis allows every\nposition in the decoder to attend over all positions in the input sequence.\n\nThis mimics the\ntypical encoder-decoder attention mechanisms in sequence-to-sequence models such as\n[38, 2, 9].\n\n• The encoder contains self-attention layers.",
+        "source": "1706.03762v7.pdf",
+        "page": 5
+      },
+      {
+        "chunk_id": "chunk_34",
+        "rrf_score": 0.027972027972027972,
+        "text": "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art models on the\nEnglish-to-German and English-to-French newstest2014 tests at a fraction of the training cost.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_21",
+        "rrf_score": 0.027692895339954164,
+        "text": "See Figure 2.\n\n3.3 Position-wise Feed-Forward Networks\nIn addition to attention sub-layers, each of the layers in our encoder and decoder contains a fully\nconnected feed-forward network, which is applied to each position separately and identically.\n\nThis\nconsists of two linear transformations with a ReLU activation in between.\n\nFFN(x) = max(0, xW1 + b1)W2 + b2 (2)\nWhile the linear transformations are the same across different positions, they use different parameters\nfrom layer to layer.\n\nAnother way of describing this is as two convolutions with kernel size 1.\n\nThe dimensionality of input and output is dmodel = 512, and the inner-layer has dimensionality\ndff = 2048.",
+        "source": "1706.03762v7.pdf",
+        "page": 5
+      },
+      {
+        "chunk_id": "chunk_7",
+        "rrf_score": 0.02694394213381555,
+        "text": "In all but a few cases [27], however, such attention mechanisms\nare used in conjunction with a recurrent network.\n\nIn this work we propose the Transformer, a model architecture eschewing recurrence and instead\nrelying entirely on an attention mechanism to draw global dependencies between input and output.\n\nThe Transformer allows for significantly more parallelization and can reach a new state of the art in\ntranslation quality after being trained for as little as twelve hours on eight P100 GPUs.\n\n2 Background\nThe goal of reducing sequential computation also forms the foundation of the Extended Neural GPU\n[16], ByteNet [18] and ConvS2S [9], all of which use convolutional neural networks as basic building\nblock, computing hidden representations in parallel for all input and output positions.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_36",
+        "rrf_score": 0.02690501986276634,
+        "text": "For the base model, we use a rate of\nPdrop = 0.1.\n\nLabel Smoothing During training, we employed label smoothing of value ϵls = 0.1 [36].\n\nThis\nhurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score.\n\n6 Results\n6.1 Machine Translation\nOn the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big)\nin Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0\nBLEU, establishing a new state-of-the-art BLEU score of 28.4.\n\nThe configuration of this model is\nlisted in the bottom line of Table 3.\n\nTraining took 3.5 days on 8 P100 GPUs.\n\nEven our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_8",
+        "rrf_score": 0.016129032258064516,
+        "text": "In these models,\nthe number of operations required to relate signals from two arbitrary input or output positions grows\nin the distance between positions, linearly for ConvS2S and logarithmically for ByteNet.\n\nThis makes\nit more difficult to learn dependencies between distant positions [12].\n\nIn the Transformer this is\nreduced to a constant number of operations, albeit at the cost of reduced effective resolution due\nto averaging attention-weighted positions, an effect we counteract with Multi-Head Attention as\ndescribed in section 3.2.\n\nSelf-attention, sometimes called intra-attention is an attention mechanism relating different positions\nof a single sequence in order to compute a representation of the sequence.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_11",
+        "rrf_score": 0.015873015873015872,
+        "text": "Figure 1: The Transformer - model architecture.\n\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n\n3.1 Encoder and Decoder Stacks\nEncoder: The encoder is composed of a stack of N = 6 identical layers.\n\nEach layer has two\nsub-layers.\n\nThe first is a multi-head self-attention mechanism, and the second is a simple, position-\nwise fully connected feed-forward network.\n\nWe employ a residual connection [11] around each of\nthe two sub-layers, followed by layer normalization [1].\n\nThat is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself.",
+        "source": "1706.03762v7.pdf",
+        "page": 3
+      },
+      {
+        "chunk_id": "chunk_23",
+        "rrf_score": 0.015873015873015872,
+        "text": "Table 1: Maximum path lengths, per-layer complexity and minimum number of sequential operations\nfor different layer types.\n\nn is the sequence length, d is the representation dimension, k is the kernel\nsize of convolutions and r the size of the neighborhood in restricted self-attention.\n\nLayer Type Complexity per Layer Sequential Maximum Path Length\nOperations\nSelf-Attention O(n2 · d) O(1) O(1)\nRecurrent O(n · d2) O(n) O(n)\nConvolutional O(k · n · d2) O(1) O(logk(n))\nSelf-Attention (restricted) O(r · n · d) O(1) O(n/r)\n3.5 Positional Encoding\nSince our model contains no recurrence and no convolution, in order for the model to make use of the\norder of the sequence, we must inject some information about the relative or absolute position of the\ntokens in the sequence.",
+        "source": "1706.03762v7.pdf",
+        "page": 6
+      },
+      {
+        "chunk_id": "chunk_10",
+        "rrf_score": 0.015625,
+        "text": "In the following sections, we will describe the Transformer, motivate\nself-attention and discuss its advantages over models such as [17, 18] and [9].\n\n3 Model Architecture\nMost competitive neural sequence transduction models have an encoder-decoder structure [5, 2, 35].\n\nHere, the encoder maps an input sequence of symbol representations (x1, ..., xn) to a sequence\nof continuous representations z = (z1, ..., zn).\n\nGiven z, the decoder then generates an output\nsequence (y1, ..., ym) of symbols one element at a time.\n\nAt each step the model is auto-regressive\n[10], consuming the previously generated symbols as additional input when generating the next.\n\n2",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_26",
+        "rrf_score": 0.015625,
+        "text": "4 Why Self-Attention\nIn this section we compare various aspects of self-attention layers to the recurrent and convolu-\ntional layers commonly used for mapping one variable-length sequence of symbol representations\n(x1, ..., xn) to another sequence of equal length (z1, ..., zn), with xi, zi ∈ Rd, such as a hidden\nlayer in a typical sequence transduction encoder or decoder.\n\nMotivating our use of self-attention we\nconsider three desiderata.\n\nOne is the total computational complexity per layer.\n\nAnother is the amount of computation that can\nbe parallelized, as measured by the minimum number of sequential operations required.\n\nThe third is the path length between long-range dependencies in the network.\n\nLearning long-range\ndependencies is a key challenge in many sequence transduction tasks.",
+        "source": "1706.03762v7.pdf",
+        "page": 6
+      },
+      {
+        "chunk_id": "chunk_29",
+        "rrf_score": 0.015151515151515152,
+        "text": "length n is smaller than the representation dimensionality d, which is most often the case with\nsentence representations used by state-of-the-art models in machine translations, such as word-piece\n[38] and byte-pair [31] representations.\n\nTo improve computational performance for tasks involving\nvery long sequences, self-attention could be restricted to considering only a neighborhood of size r in\nthe input sequence centered around the respective output position.\n\nThis would increase the maximum\npath length to O(n/r).\n\nWe plan to investigate this approach further in future work.\n\nA single convolutional layer with kernel width k < n does not connect all pairs of input and output\npositions.",
+        "source": "1706.03762v7.pdf",
+        "page": 7
+      },
+      {
+        "chunk_id": "chunk_30",
+        "rrf_score": 0.014925373134328358,
+        "text": "A single convolutional layer with kernel width k < n does not connect all pairs of input and output\npositions.\n\nDoing so requires a stack of O(n/k) convolutional layers in the case of contiguous kernels,\nor O(logk(n)) in the case of dilated convolutions [18], increasing the length of the longest paths\nbetween any two positions in the network.\n\nConvolutional layers are generally more expensive than\nrecurrent layers, by a factor of k.\n\nSeparable convolutions [6], however, decrease the complexity\nconsiderably, to O(k · n · d + n · d2).\n\nEven with k = n, however, the complexity of a separable\nconvolution is equal to the combination of a self-attention layer and a point-wise feed-forward layer,\nthe approach we take in our model.",
+        "source": "1706.03762v7.pdf",
+        "page": 7
+      },
+      {
+        "chunk_id": "chunk_17",
+        "rrf_score": 0.014705882352941176,
+        "text": "To counteract this effect, we scale the dot products by 1√dk .\n\n3.2.2 Multi-Head Attention\nInstead of performing a single attention function with dmodel-dimensional keys, values and queries,\nwe found it beneficial to linearly project the queries, keys and values h times with different, learned\nlinear projections to dk, dk and dv dimensions, respectively.\n\nOn each of these projected versions of\nqueries, keys and values we then perform the attention function in parallel, yielding dv-dimensional\n4To illustrate why the dot products get large, assume that the components of q and k are independent random\nvariables with mean 0 and variance 1.\n\nThen their dot product, q · k = ∑dk i=1 qiki, has mean 0 and variance dk.\n\n4",
+        "source": "1706.03762v7.pdf",
+        "page": 4
+      },
+      {
+        "chunk_id": "chunk_35",
+        "rrf_score": 0.014492753623188406,
+        "text": "Model\nBLEU Training Cost (FLOPs)\nEN-DE EN-FR EN-DE EN-FR\nByteNet [18] 23.75\nDeep-Att + PosUnk [39] 39.2 1.0 · 1020\nGNMT + RL [38] 24.6 39.92 2.3 · 1019 1.4 · 1020\nConvS2S [9] 25.16 40.46 9.6 · 1018 1.5 · 1020\nMoE [32] 26.03 40.56 2.0 · 1019 1.2 · 1020\nDeep-Att + PosUnk Ensemble [39] 40.4 8.0 · 1020\nGNMT + RL Ensemble [38] 26.30 41.16 1.8 · 1020 1.1 · 1021\nConvS2S Ensemble [9] 26.36 41.29 7.7 · 1019 1.2 · 1021\nTransformer (base model) 27.3 38.1 3.3 · 1018\nTransformer (big) 28.4 41.8 2.3 · 1019\nResidual Dropout We apply dropout [33] to the output of each sub-layer, before it is added to the\nsub-layer input and normalized.\n\nIn addition, we apply dropout to the sums of the embeddings and the\npositional encodings in both the encoder and decoder stacks.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_20",
+        "rrf_score": 0.014285714285714285,
+        "text": "• The encoder contains self-attention layers.\n\nIn a self-attention layer all of the keys, values\nand queries come from the same place, in this case, the output of the previous layer in the\nencoder.\n\nEach position in the encoder can attend to all positions in the previous layer of the\nencoder.\n\n• Similarly, self-attention layers in the decoder allow each position in the decoder to attend to\nall positions in the decoder up to and including that position.\n\nWe need to prevent leftward\ninformation flow in the decoder to preserve the auto-regressive property.\n\nWe implement this\ninside of scaled dot-product attention by masking out (setting to −∞) all values in the input\nof the softmax which correspond to illegal connections.\n\nSee Figure 2.",
+        "source": "1706.03762v7.pdf",
+        "page": 5
+      },
+      {
+        "chunk_id": "chunk_44",
+        "rrf_score": 0.014084507042253521,
+        "text": "Table 4: The Transformer generalizes well to English constituency parsing (Results are on Section 23\nof WSJ)\nParser Training WSJ 23 F1\nVinyals & Kaiser el al.\n\n(2014) [37] WSJ only, discriminative 88.3\nPetrov et al.\n\n(2006) [29] WSJ only, discriminative 90.4\nZhu et al.\n\n(2013) [40] WSJ only, discriminative 90.4\nDyer et al.\n\n(2016) [8] WSJ only, discriminative 91.7\nTransformer (4 layers) WSJ only, discriminative 91.3\nZhu et al.\n\n(2013) [40] semi-supervised 91.3\nHuang & Harper (2009) [14] semi-supervised 91.3\nMcClosky et al.\n\n(2006) [26] semi-supervised 92.1\nVinyals & Kaiser el al.\n\n(2014) [37] semi-supervised 92.1\nTransformer (4 layers) semi-supervised 92.7\nLuong et al.\n\n(2015) [23] multi-task 93.0\nDyer et al.",
+        "source": "1706.03762v7.pdf",
+        "page": 10
+      },
+      {
+        "chunk_id": "chunk_38",
+        "rrf_score": 0.013888888888888888,
+        "text": "We set the maximum output length during\ninference to input length + 50, but terminate early when possible [38].\n\nTable 2 summarizes our results and compares our translation quality and training costs to other model\narchitectures from the literature.\n\nWe estimate the number of floating point operations used to train a\nmodel by multiplying the training time, the number of GPUs used, and an estimate of the sustained\nsingle-precision floating-point capacity of each GPU 5.\n\n6.2 Model Variations\nTo evaluate the importance of different components of the Transformer, we varied our base model\nin different ways, measuring the change in performance on English-to-German translation on the\n5We used values of 2.8, 3.7, 6.0 and 9.5 TFLOPS for K80, K40, M40 and P100, respectively.\n\n8",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      }
+    ]
+  },
+  {
+    "question": "How does the Transformer handle recurrence?",
+    "candidates": [
+      {
+        "chunk_id": "chunk_7",
+        "rrf_score": 0.03149801587301587,
+        "text": "In all but a few cases [27], however, such attention mechanisms\nare used in conjunction with a recurrent network.\n\nIn this work we propose the Transformer, a model architecture eschewing recurrence and instead\nrelying entirely on an attention mechanism to draw global dependencies between input and output.\n\nThe Transformer allows for significantly more parallelization and can reach a new state of the art in\ntranslation quality after being trained for as little as twelve hours on eight P100 GPUs.\n\n2 Background\nThe goal of reducing sequential computation also forms the foundation of the Extended Neural GPU\n[16], ByteNet [18] and ConvS2S [9], all of which use convolutional neural networks as basic building\nblock, computing hidden representations in parallel for all input and output positions.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_9",
+        "rrf_score": 0.03055037313432836,
+        "text": "Self-attention has been\nused successfully in a variety of tasks including reading comprehension, abstractive summarization,\ntextual entailment and learning task-independent sentence representations [4, 27, 28, 22].\n\nEnd-to-end memory networks are based on a recurrent attention mechanism instead of sequence-\naligned recurrence and have been shown to perform well on simple-language question answering and\nlanguage modeling tasks [34].\n\nTo the best of our knowledge, however, the Transformer is the first transduction model relying\nentirely on self-attention to compute representations of its input and output without using sequence-\naligned RNNs or convolution.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_1",
+        "rrf_score": 0.0304147465437788,
+        "text": "The best\nperforming models also connect the encoder and decoder through an attention\nmechanism.\n\nWe propose a new simple network architecture, the Transformer,\nbased solely on attention mechanisms, dispensing with recurrence and convolutions\nentirely.\n\nExperiments on two machine translation tasks show these models to\nbe superior in quality while being more parallelizable and requiring significantly\nless time to train.\n\nOur model achieves 28.4 BLEU on the WMT 2014 English-\nto-German translation task, improving over the existing best results, including\nensembles, by over 2 BLEU.",
+        "source": "1706.03762v7.pdf",
+        "page": 1
+      },
+      {
+        "chunk_id": "chunk_34",
+        "rrf_score": 0.030090497737556562,
+        "text": "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art models on the\nEnglish-to-German and English-to-French newstest2014 tests at a fraction of the training cost.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_11",
+        "rrf_score": 0.029437229437229435,
+        "text": "Figure 1: The Transformer - model architecture.\n\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n\n3.1 Encoder and Decoder Stacks\nEncoder: The encoder is composed of a stack of N = 6 identical layers.\n\nEach layer has two\nsub-layers.\n\nThe first is a multi-head self-attention mechanism, and the second is a simple, position-\nwise fully connected feed-forward network.\n\nWe employ a residual connection [11] around each of\nthe two sub-layers, followed by layer normalization [1].\n\nThat is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself.",
+        "source": "1706.03762v7.pdf",
+        "page": 3
+      },
+      {
+        "chunk_id": "chunk_10",
+        "rrf_score": 0.02928692699490662,
+        "text": "In the following sections, we will describe the Transformer, motivate\nself-attention and discuss its advantages over models such as [17, 18] and [9].\n\n3 Model Architecture\nMost competitive neural sequence transduction models have an encoder-decoder structure [5, 2, 35].\n\nHere, the encoder maps an input sequence of symbol representations (x1, ..., xn) to a sequence\nof continuous representations z = (z1, ..., zn).\n\nGiven z, the decoder then generates an output\nsequence (y1, ..., ym) of symbols one element at a time.\n\nAt each step the model is auto-regressive\n[10], consuming the previously generated symbols as additional input when generating the next.\n\n2",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_47",
+        "rrf_score": 0.029051670471052088,
+        "text": "We are excited about the future of attention-based models and plan to apply them to other tasks.\n\nWe\nplan to extend the Transformer to problems involving input and output modalities other than text and\nto investigate local, restricted attention mechanisms to efficiently handle large inputs and outputs\nsuch as images, audio and video.\n\nMaking generation less sequential is another research goals of ours.\n\nThe code we used to train and evaluate our models is available at https://github.com/\ntensorflow/tensor2tensor.\n\nAcknowledgements We are grateful to Nal Kalchbrenner and Stephan Gouws for their fruitful\ncomments, corrections and inspiration.\n\nReferences\n[1] Jimmy Lei Ba, Jamie Ryan Kiros, and Geoffrey E Hinton.\n\nLayer normalization.\n\narXiv preprint\narXiv:1607.06450, 2016.",
+        "source": "1706.03762v7.pdf",
+        "page": 10
+      },
+      {
+        "chunk_id": "chunk_46",
+        "rrf_score": 0.028985507246376812,
+        "text": "7 Conclusion\nIn this work, we presented the Transformer, the first sequence transduction model based entirely on\nattention, replacing the recurrent layers most commonly used in encoder-decoder architectures with\nmulti-headed self-attention.\n\nFor translation tasks, the Transformer can be trained significantly faster than architectures based\non recurrent or convolutional layers.\n\nOn both WMT 2014 English-to-German and WMT 2014\nEnglish-to-French translation tasks, we achieve a new state of the art.\n\nIn the former task our best\nmodel outperforms even all previously reported ensembles.\n\nWe are excited about the future of attention-based models and plan to apply them to other tasks.",
+        "source": "1706.03762v7.pdf",
+        "page": 10
+      },
+      {
+        "chunk_id": "chunk_19",
+        "rrf_score": 0.02886002886002886,
+        "text": "In this work we employ h = 8 parallel attention layers, or heads.\n\nFor each of these we use\ndk = dv = dmodel/h = 64.\n\nDue to the reduced dimension of each head, the total computational cost\nis similar to that of single-head attention with full dimensionality.\n\n3.2.3 Applications of Attention in our Model\nThe Transformer uses multi-head attention in three different ways:\n• In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer,\nand the memory keys and values come from the output of the encoder.\n\nThis allows every\nposition in the decoder to attend over all positions in the input sequence.\n\nThis mimics the\ntypical encoder-decoder attention mechanisms in sequence-to-sequence models such as\n[38, 2, 9].\n\n• The encoder contains self-attention layers.",
+        "source": "1706.03762v7.pdf",
+        "page": 5
+      },
+      {
+        "chunk_id": "chunk_39",
+        "rrf_score": 0.02821939586645469,
+        "text": "Table 3: Variations on the Transformer architecture.\n\nUnlisted values are identical to those of the base\nmodel.\n\nAll metrics are on the English-to-German translation development set, newstest2013.\n\nListed\nperplexities are per-wordpiece, according to our byte-pair encoding, and should not be compared to\nper-word perplexities.",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      },
+      {
+        "chunk_id": "chunk_2",
+        "rrf_score": 0.028169014084507043,
+        "text": "On the WMT 2014 English-to-French translation task,\nour model establishes a new single-model state-of-the-art BLEU score of 41.8 after\ntraining for 3.5 days on eight GPUs, a small fraction of the training costs of the\nbest models from the literature.\n\nWe show that the Transformer generalizes well to\nother tasks by applying it successfully to English constituency parsing both with\nlarge and limited training data.\n\n∗Equal contribution.\n\nListing order is random.\n\nJakob proposed replacing RNNs with self-attention and started\nthe effort to evaluate this idea.\n\nAshish, with Illia, designed and implemented the first Transformer models and\nhas been crucially involved in every aspect of this work.",
+        "source": "1706.03762v7.pdf",
+        "page": 1
+      },
+      {
+        "chunk_id": "chunk_36",
+        "rrf_score": 0.02758751902587519,
+        "text": "For the base model, we use a rate of\nPdrop = 0.1.\n\nLabel Smoothing During training, we employed label smoothing of value ϵls = 0.1 [36].\n\nThis\nhurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score.\n\n6 Results\n6.1 Machine Translation\nOn the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big)\nin Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0\nBLEU, establishing a new state-of-the-art BLEU score of 28.4.\n\nThe configuration of this model is\nlisted in the bottom line of Table 3.\n\nTraining took 3.5 days on 8 P100 GPUs.\n\nEven our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_45",
+        "rrf_score": 0.027031963470319637,
+        "text": "(2015) [23] multi-task 93.0\nDyer et al.\n\n(2016) [8] generative 93.3\nincreased the maximum output length to input length + 300.\n\nWe used a beam size of 21 and α = 0.3\nfor both WSJ only and the semi-supervised setting.\n\nOur results in Table 4 show that despite the lack of task-specific tuning our model performs sur-\nprisingly well, yielding better results than all previously reported models with the exception of the\nRecurrent Neural Network Grammar [8].\n\nIn contrast to RNN sequence-to-sequence models [37], the Transformer outperforms the Berkeley-\nParser [29] even when training only on the WSJ training set of 40K sentences.",
+        "source": "1706.03762v7.pdf",
+        "page": 10
+      },
+      {
+        "chunk_id": "chunk_38",
+        "rrf_score": 0.026013513513513515,
+        "text": "We set the maximum output length during\ninference to input length + 50, but terminate early when possible [38].\n\nTable 2 summarizes our results and compares our translation quality and training costs to other model\narchitectures from the literature.\n\nWe estimate the number of floating point operations used to train a\nmodel by multiplying the training time, the number of GPUs used, and an estimate of the sustained\nsingle-precision floating-point capacity of each GPU 5.\n\n6.2 Model Variations\nTo evaluate the importance of different components of the Transformer, we varied our base model\nin different ways, measuring the change in performance on English-to-German translation on the\n5We used values of 2.8, 3.7, 6.0 and 9.5 TFLOPS for K80, K40, M40 and P100, respectively.\n\n8",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_37",
+        "rrf_score": 0.025158227848101268,
+        "text": "On the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0,\noutperforming all of the previously published single models, at less than 1/4 the training cost of the\nprevious state-of-the-art model.\n\nThe Transformer (big) model trained for English-to-French used\ndropout rate Pdrop = 0.1, instead of 0.3.\n\nFor the base models, we used a single model obtained by averaging the last 5 checkpoints, which\nwere written at 10-minute intervals.\n\nFor the big models, we averaged the last 20 checkpoints.\n\nWe\nused beam search with a beam size of 4 and length penalty α = 0.6 [38].\n\nThese hyperparameters\nwere chosen after experimentation on the development set.\n\nWe set the maximum output length during\ninference to input length + 50, but terminate early when possible [38].",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_8",
+        "rrf_score": 0.01639344262295082,
+        "text": "In these models,\nthe number of operations required to relate signals from two arbitrary input or output positions grows\nin the distance between positions, linearly for ConvS2S and logarithmically for ByteNet.\n\nThis makes\nit more difficult to learn dependencies between distant positions [12].\n\nIn the Transformer this is\nreduced to a constant number of operations, albeit at the cost of reduced effective resolution due\nto averaging attention-weighted positions, an effect we counteract with Multi-Head Attention as\ndescribed in section 3.2.\n\nSelf-attention, sometimes called intra-attention is an attention mechanism relating different positions\nof a single sequence in order to compute a representation of the sequence.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_29",
+        "rrf_score": 0.015384615384615385,
+        "text": "length n is smaller than the representation dimensionality d, which is most often the case with\nsentence representations used by state-of-the-art models in machine translations, such as word-piece\n[38] and byte-pair [31] representations.\n\nTo improve computational performance for tasks involving\nvery long sequences, self-attention could be restricted to considering only a neighborhood of size r in\nthe input sequence centered around the respective output position.\n\nThis would increase the maximum\npath length to O(n/r).\n\nWe plan to investigate this approach further in future work.\n\nA single convolutional layer with kernel width k < n does not connect all pairs of input and output\npositions.",
+        "source": "1706.03762v7.pdf",
+        "page": 7
+      },
+      {
+        "chunk_id": "chunk_30",
+        "rrf_score": 0.015151515151515152,
+        "text": "A single convolutional layer with kernel width k < n does not connect all pairs of input and output\npositions.\n\nDoing so requires a stack of O(n/k) convolutional layers in the case of contiguous kernels,\nor O(logk(n)) in the case of dilated convolutions [18], increasing the length of the longest paths\nbetween any two positions in the network.\n\nConvolutional layers are generally more expensive than\nrecurrent layers, by a factor of k.\n\nSeparable convolutions [6], however, decrease the complexity\nconsiderably, to O(k · n · d + n · d2).\n\nEven with k = n, however, the complexity of a separable\nconvolution is equal to the combination of a self-attention layer and a point-wise feed-forward layer,\nthe approach we take in our model.",
+        "source": "1706.03762v7.pdf",
+        "page": 7
+      },
+      {
+        "chunk_id": "chunk_23",
+        "rrf_score": 0.014925373134328358,
+        "text": "Table 1: Maximum path lengths, per-layer complexity and minimum number of sequential operations\nfor different layer types.\n\nn is the sequence length, d is the representation dimension, k is the kernel\nsize of convolutions and r the size of the neighborhood in restricted self-attention.\n\nLayer Type Complexity per Layer Sequential Maximum Path Length\nOperations\nSelf-Attention O(n2 · d) O(1) O(1)\nRecurrent O(n · d2) O(n) O(n)\nConvolutional O(k · n · d2) O(1) O(logk(n))\nSelf-Attention (restricted) O(r · n · d) O(1) O(n/r)\n3.5 Positional Encoding\nSince our model contains no recurrence and no convolution, in order for the model to make use of the\norder of the sequence, we must inject some information about the relative or absolute position of the\ntokens in the sequence.",
+        "source": "1706.03762v7.pdf",
+        "page": 6
+      },
+      {
+        "chunk_id": "chunk_42",
+        "rrf_score": 0.013888888888888888,
+        "text": "In row (E) we replace our\nsinusoidal positional encoding with learned positional embeddings [9], and observe nearly identical\nresults to the base model.\n\n6.3 English Constituency Parsing\nTo evaluate if the Transformer can generalize to other tasks we performed experiments on English\nconstituency parsing.\n\nThis task presents specific challenges: the output is subject to strong structural\nconstraints and is significantly longer than the input.\n\nFurthermore, RNN sequence-to-sequence\nmodels have not been able to attain state-of-the-art results in small-data regimes [37].\n\nWe trained a 4-layer transformer with dmodel = 1024 on the Wall Street Journal (WSJ) portion of the\nPenn Treebank [25], about 40K training sentences.",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      }
+    ]
+  },
+  {
+    "question": "What is the role of dropout in the Transformer?",
+    "candidates": [
+      {
+        "chunk_id": "chunk_35",
+        "rrf_score": 0.032266458495966696,
+        "text": "Model\nBLEU Training Cost (FLOPs)\nEN-DE EN-FR EN-DE EN-FR\nByteNet [18] 23.75\nDeep-Att + PosUnk [39] 39.2 1.0 · 1020\nGNMT + RL [38] 24.6 39.92 2.3 · 1019 1.4 · 1020\nConvS2S [9] 25.16 40.46 9.6 · 1018 1.5 · 1020\nMoE [32] 26.03 40.56 2.0 · 1019 1.2 · 1020\nDeep-Att + PosUnk Ensemble [39] 40.4 8.0 · 1020\nGNMT + RL Ensemble [38] 26.30 41.16 1.8 · 1020 1.1 · 1021\nConvS2S Ensemble [9] 26.36 41.29 7.7 · 1019 1.2 · 1021\nTransformer (base model) 27.3 38.1 3.3 · 1018\nTransformer (big) 28.4 41.8 2.3 · 1019\nResidual Dropout We apply dropout [33] to the output of each sub-layer, before it is added to the\nsub-layer input and normalized.\n\nIn addition, we apply dropout to the sums of the embeddings and the\npositional encodings in both the encoder and decoder stacks.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_37",
+        "rrf_score": 0.030303030303030304,
+        "text": "On the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0,\noutperforming all of the previously published single models, at less than 1/4 the training cost of the\nprevious state-of-the-art model.\n\nThe Transformer (big) model trained for English-to-French used\ndropout rate Pdrop = 0.1, instead of 0.3.\n\nFor the base models, we used a single model obtained by averaging the last 5 checkpoints, which\nwere written at 10-minute intervals.\n\nFor the big models, we averaged the last 20 checkpoints.\n\nWe\nused beam search with a beam size of 4 and length penalty α = 0.6 [38].\n\nThese hyperparameters\nwere chosen after experimentation on the development set.\n\nWe set the maximum output length during\ninference to input length + 50, but terminate early when possible [38].",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_11",
+        "rrf_score": 0.029910714285714284,
+        "text": "Figure 1: The Transformer - model architecture.\n\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n\n3.1 Encoder and Decoder Stacks\nEncoder: The encoder is composed of a stack of N = 6 identical layers.\n\nEach layer has two\nsub-layers.\n\nThe first is a multi-head self-attention mechanism, and the second is a simple, position-\nwise fully connected feed-forward network.\n\nWe employ a residual connection [11] around each of\nthe two sub-layers, followed by layer normalization [1].\n\nThat is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself.",
+        "source": "1706.03762v7.pdf",
+        "page": 3
+      },
+      {
+        "chunk_id": "chunk_8",
+        "rrf_score": 0.029877369007803793,
+        "text": "In these models,\nthe number of operations required to relate signals from two arbitrary input or output positions grows\nin the distance between positions, linearly for ConvS2S and logarithmically for ByteNet.\n\nThis makes\nit more difficult to learn dependencies between distant positions [12].\n\nIn the Transformer this is\nreduced to a constant number of operations, albeit at the cost of reduced effective resolution due\nto averaging attention-weighted positions, an effect we counteract with Multi-Head Attention as\ndescribed in section 3.2.\n\nSelf-attention, sometimes called intra-attention is an attention mechanism relating different positions\nof a single sequence in order to compute a representation of the sequence.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_36",
+        "rrf_score": 0.029411764705882353,
+        "text": "For the base model, we use a rate of\nPdrop = 0.1.\n\nLabel Smoothing During training, we employed label smoothing of value ϵls = 0.1 [36].\n\nThis\nhurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score.\n\n6 Results\n6.1 Machine Translation\nOn the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big)\nin Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0\nBLEU, establishing a new state-of-the-art BLEU score of 28.4.\n\nThe configuration of this model is\nlisted in the bottom line of Table 3.\n\nTraining took 3.5 days on 8 P100 GPUs.\n\nEven our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_43",
+        "rrf_score": 0.029083245521601686,
+        "text": "We also trained it in a semi-supervised setting,\nusing the larger high-confidence and BerkleyParser corpora from with approximately 17M sentences\n[37].\n\nWe used a vocabulary of 16K tokens for the WSJ only setting and a vocabulary of 32K tokens\nfor the semi-supervised setting.\n\nWe performed only a small number of experiments to select the dropout, both attention and residual\n(section 5.4), learning rates and beam size on the Section 22 development set, all other parameters\nremained unchanged from the English-to-German base translation model.\n\nDuring inference, we\n9",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      },
+      {
+        "chunk_id": "chunk_19",
+        "rrf_score": 0.028814262023217248,
+        "text": "In this work we employ h = 8 parallel attention layers, or heads.\n\nFor each of these we use\ndk = dv = dmodel/h = 64.\n\nDue to the reduced dimension of each head, the total computational cost\nis similar to that of single-head attention with full dimensionality.\n\n3.2.3 Applications of Attention in our Model\nThe Transformer uses multi-head attention in three different ways:\n• In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer,\nand the memory keys and values come from the output of the encoder.\n\nThis allows every\nposition in the decoder to attend over all positions in the input sequence.\n\nThis mimics the\ntypical encoder-decoder attention mechanisms in sequence-to-sequence models such as\n[38, 2, 9].\n\n• The encoder contains self-attention layers.",
+        "source": "1706.03762v7.pdf",
+        "page": 5
+      },
+      {
+        "chunk_id": "chunk_38",
+        "rrf_score": 0.028083267871170464,
+        "text": "We set the maximum output length during\ninference to input length + 50, but terminate early when possible [38].\n\nTable 2 summarizes our results and compares our translation quality and training costs to other model\narchitectures from the literature.\n\nWe estimate the number of floating point operations used to train a\nmodel by multiplying the training time, the number of GPUs used, and an estimate of the sustained\nsingle-precision floating-point capacity of each GPU 5.\n\n6.2 Model Variations\nTo evaluate the importance of different components of the Transformer, we varied our base model\nin different ways, measuring the change in performance on English-to-German translation on the\n5We used values of 2.8, 3.7, 6.0 and 9.5 TFLOPS for K80, K40, M40 and P100, respectively.\n\n8",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_7",
+        "rrf_score": 0.027417840375586856,
+        "text": "In all but a few cases [27], however, such attention mechanisms\nare used in conjunction with a recurrent network.\n\nIn this work we propose the Transformer, a model architecture eschewing recurrence and instead\nrelying entirely on an attention mechanism to draw global dependencies between input and output.\n\nThe Transformer allows for significantly more parallelization and can reach a new state of the art in\ntranslation quality after being trained for as little as twelve hours on eight P100 GPUs.\n\n2 Background\nThe goal of reducing sequential computation also forms the foundation of the Extended Neural GPU\n[16], ByteNet [18] and ConvS2S [9], all of which use convolutional neural networks as basic building\nblock, computing hidden representations in parallel for all input and output positions.",
+        "source": "1706.03762v7.pdf",
+        "page": 2
+      },
+      {
+        "chunk_id": "chunk_2",
+        "rrf_score": 0.027212143650499815,
+        "text": "On the WMT 2014 English-to-French translation task,\nour model establishes a new single-model state-of-the-art BLEU score of 41.8 after\ntraining for 3.5 days on eight GPUs, a small fraction of the training costs of the\nbest models from the literature.\n\nWe show that the Transformer generalizes well to\nother tasks by applying it successfully to English constituency parsing both with\nlarge and limited training data.\n\n∗Equal contribution.\n\nListing order is random.\n\nJakob proposed replacing RNNs with self-attention and started\nthe effort to evaluate this idea.\n\nAshish, with Illia, designed and implemented the first Transformer models and\nhas been crucially involved in every aspect of this work.",
+        "source": "1706.03762v7.pdf",
+        "page": 1
+      },
+      {
+        "chunk_id": "chunk_42",
+        "rrf_score": 0.026875901875901876,
+        "text": "In row (E) we replace our\nsinusoidal positional encoding with learned positional embeddings [9], and observe nearly identical\nresults to the base model.\n\n6.3 English Constituency Parsing\nTo evaluate if the Transformer can generalize to other tasks we performed experiments on English\nconstituency parsing.\n\nThis task presents specific challenges: the output is subject to strong structural\nconstraints and is significantly longer than the input.\n\nFurthermore, RNN sequence-to-sequence\nmodels have not been able to attain state-of-the-art results in small-data regimes [37].\n\nWe trained a 4-layer transformer with dmodel = 1024 on the Wall Street Journal (WSJ) portion of the\nPenn Treebank [25], about 40K training sentences.",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      },
+      {
+        "chunk_id": "chunk_45",
+        "rrf_score": 0.025978407557354925,
+        "text": "(2015) [23] multi-task 93.0\nDyer et al.\n\n(2016) [8] generative 93.3\nincreased the maximum output length to input length + 300.\n\nWe used a beam size of 21 and α = 0.3\nfor both WSJ only and the semi-supervised setting.\n\nOur results in Table 4 show that despite the lack of task-specific tuning our model performs sur-\nprisingly well, yielding better results than all previously reported models with the exception of the\nRecurrent Neural Network Grammar [8].\n\nIn contrast to RNN sequence-to-sequence models [37], the Transformer outperforms the Berkeley-\nParser [29] even when training only on the WSJ training set of 40K sentences.",
+        "source": "1706.03762v7.pdf",
+        "page": 10
+      },
+      {
+        "chunk_id": "chunk_12",
+        "rrf_score": 0.025645240835114255,
+        "text": "To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\n\nDecoder: The decoder is also composed of a stack of N = 6 identical layers.\n\nIn addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack.\n\nSimilar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization.\n\nWe also modify the self-attention\nsub-layer in the decoder stack to prevent positions from attending to subsequent positions.",
+        "source": "1706.03762v7.pdf",
+        "page": 3
+      },
+      {
+        "chunk_id": "chunk_63",
+        "rrf_score": 0.01639344262295082,
+        "text": "Input-Input Layer5\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nInput-Input Layer5\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nFigure 5: Many of the attention heads exhibit behaviour that seems related to the structure of the\nsentence.\n\nWe give two such examples above, from two different heads from the encoder self-attention\nat layer 5 of 6.",
+        "source": "1706.03762v7.pdf",
+        "page": 15
+      },
+      {
+        "chunk_id": "chunk_34",
+        "rrf_score": 0.016129032258064516,
+        "text": "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art models on the\nEnglish-to-German and English-to-French newstest2014 tests at a fraction of the training cost.",
+        "source": "1706.03762v7.pdf",
+        "page": 8
+      },
+      {
+        "chunk_id": "chunk_61",
+        "rrf_score": 0.016129032258064516,
+        "text": "Input-Input Layer5\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nInput-Input Layer5\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nThe\nLaw\nwill\nnever\nbe\nperfect\n,\nbut\nits\napplication\nshould\nbe\njust\n-\nthis\nis\nwhat\nwe\nare\nmissing\n,\nin\nmy\nopinion\n.\n\n<EOS>\n<pad>\nFigure 4: Two attention heads, also in layer 5 of 6, apparently involved in anaphora resolution.\n\nTop:\nFull attentions for head 5.\n\nBottom: Isolated attentions from just the word ‘its’ for attention heads 5\nand 6.",
+        "source": "1706.03762v7.pdf",
+        "page": 14
+      },
+      {
+        "chunk_id": "chunk_39",
+        "rrf_score": 0.015873015873015872,
+        "text": "Table 3: Variations on the Transformer architecture.\n\nUnlisted values are identical to those of the base\nmodel.\n\nAll metrics are on the English-to-German translation development set, newstest2013.\n\nListed\nperplexities are per-wordpiece, according to our byte-pair encoding, and should not be compared to\nper-word perplexities.",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      },
+      {
+        "chunk_id": "chunk_41",
+        "rrf_score": 0.015625,
+        "text": "We present these results in Table 3.\n\nIn Table 3 rows (A), we vary the number of attention heads and the attention key and value dimensions,\nkeeping the amount of computation constant, as described in Section 3.2.2.\n\nWhile single-head\nattention is 0.9 BLEU worse than the best setting, quality also drops off with too many heads.\n\nIn Table 3 rows (B), we observe that reducing the attention key size dk hurts model quality.\n\nThis\nsuggests that determining compatibility is not easy and that a more sophisticated compatibility\nfunction than dot product may be beneficial.\n\nWe further observe in rows (C) and (D) that, as expected,\nbigger models are better, and dropout is very helpful in avoiding over-fitting.",
+        "source": "1706.03762v7.pdf",
+        "page": 9
+      },
+      {
+        "chunk_id": "chunk_44",
+        "rrf_score": 0.014492753623188406,
+        "text": "Table 4: The Transformer generalizes well to English constituency parsing (Results are on Section 23\nof WSJ)\nParser Training WSJ 23 F1\nVinyals & Kaiser el al.\n\n(2014) [37] WSJ only, discriminative 88.3\nPetrov et al.\n\n(2006) [29] WSJ only, discriminative 90.4\nZhu et al.\n\n(2013) [40] WSJ only, discriminative 90.4\nDyer et al.\n\n(2016) [8] WSJ only, discriminative 91.7\nTransformer (4 layers) WSJ only, discriminative 91.3\nZhu et al.\n\n(2013) [40] semi-supervised 91.3\nHuang & Harper (2009) [14] semi-supervised 91.3\nMcClosky et al.\n\n(2006) [26] semi-supervised 92.1\nVinyals & Kaiser el al.\n\n(2014) [37] semi-supervised 92.1\nTransformer (4 layers) semi-supervised 92.7\nLuong et al.\n\n(2015) [23] multi-task 93.0\nDyer et al.",
+        "source": "1706.03762v7.pdf",
+        "page": 10
+      },
+      {
+        "chunk_id": "chunk_56",
+        "rrf_score": 0.014285714285714285,
+        "text": "Outrageously large neural networks: The sparsely-gated mixture-of-experts\nlayer.\n\narXiv preprint arXiv:1701.06538, 2017.\n\n[33] Nitish Srivastava, Geoffrey E Hinton, Alex Krizhevsky, Ilya Sutskever, and Ruslan Salakhutdi-\nnov.\n\nDropout: a simple way to prevent neural networks from overfitting.\n\nJournal of Machine\nLearning Research, 15(1):1929–1958, 2014.\n\n[34] Sainbayar Sukhbaatar, Arthur Szlam, Jason Weston, and Rob Fergus.\n\nEnd-to-end memory\nnetworks.\n\nIn C.\n\nCortes, N.\n\nD.\n\nLawrence, D.\n\nD.\n\nLee, M.\n\nSugiyama, and R.\n\nGarnett, editors,\nAdvances in Neural Information Processing Systems 28, pages 2440–2448.\n\nCurran Associates,\nInc., 2015.\n\n[35] Ilya Sutskever, Oriol Vinyals, and Quoc VV Le.\n\nSequence to sequence learning with neural\nnetworks.",
+        "source": "1706.03762v7.pdf",
+        "page": 12
+      }
+    ]
+  }
+]

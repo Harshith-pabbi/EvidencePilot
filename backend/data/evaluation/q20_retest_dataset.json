@@ -1,0 +1,13 @@
+[
+  {
+    "id": "Q20",
+    "question": "What BLEU scores did the Transformer achieve on the WMT 2014 English-to-German and English-to-French translation tasks?",
+    "answerable": true,
+    "expected_answer": "The paper reports 28.4 BLEU for English-to-German and 41.8 BLEU for English-to-French.",
+    "relevant_chunk_ids": [
+      "chunk_1"
+    ],
+    "category": "results",
+    "difficulty": "hard"
+  }
+]

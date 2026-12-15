@@ -1,0 +1,110 @@
+{
+  "evaluation_metadata": {
+    "evaluator": "LLM-as-judge",
+    "model": "openai/gpt-oss-120b",
+    "dataset_path": "C:\\Users\\harsh\\EvidencePilot\\backend\\data\\evaluation\\q20_retest_dataset.json",
+    "status": "completed",
+    "updated_at_utc": "2026-12-14T18:52:36.364717+00:00",
+    "warning": "LLM judge metrics are estimates, not ground truth. Manually review a representative sample."
+  },
+  "summary": {
+    "total_questions": 1,
+    "answerable_questions": 1,
+    "unanswerable_questions": 0,
+    "successful_judgments": 1,
+    "judge_failures": 0,
+    "answerable_correctness_rate": 1,
+    "answerable_groundedness_rate": 1,
+    "unanswerable_appropriate_abstention_rate": null,
+    "overall_groundedness_rate": 1,
+    "valid_citation_marker_rate": 1.0,
+    "mean_latency_seconds": 5.428,
+    "system_verification_pass_rate": 1.0
+  },
+  "progress": {
+    "completed_records": 1,
+    "total_questions": 1
+  },
+  "results": [
+    {
+      "id": "Q20",
+      "question": "What BLEU scores did the Transformer achieve on the WMT 2014 English-to-German and English-to-French translation tasks?",
+      "answerable": true,
+      "expected_answer": "The paper reports 28.4 BLEU for English-to-German and 41.8 BLEU for English-to-French.",
+      "generated_answer": "The Transformer attained a BLEU score of 28.4 on the WMT 2014 English‑to‑German test and a BLEU score of 41.8 on the WMT 2014 English‑to‑French test【Source 1】【Source 3】.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 1,
+          "chunk_id": "chunk_1"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 8,
+          "chunk_id": "chunk_24"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 8,
+          "chunk_id": "chunk_23"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 10,
+          "chunk_id": "chunk_31"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 8,
+          "chunk_id": "chunk_26"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          3
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 0,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "The Transformer attained a BLEU score of 28.4 on the WMT 2014 English‑to‑German test and a BLEU score of 41.8 on the WMT 2014 English‑to‑French test",
+            "citations": [
+              1,
+              3
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 explicitly states 28.4 BLEU for English‑German and 41.8 BLEU for English‑French; Source 3’s Table 2 lists the same scores (28.4 and 41.8) for the big Transformer model."
+          }
+        ],
+        "overall": "supported",
+        "summary": "Both cited sources directly report the exact BLEU scores claimed, with no contradictory information.",
+        "claim_count": 1,
+        "supported_claim_count": 1,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 5.428,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The generated answer correctly states the BLEU scores (28.4 for English‑German and 41.8 for English‑French) which are directly supported by the retrieved context (Source 1 and Source 3). No unsupported claims are present."
+      },
+      "judge_error": null
+    }
+  ]
+}

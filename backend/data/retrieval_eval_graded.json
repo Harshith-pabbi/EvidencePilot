@@ -1,0 +1,53 @@
+
+[
+  {
+    "question": "What is the Transformer architecture?",
+    "relevance": {
+      "chunk_7": 2,
+      "chunk_6": 2,
+      "chunk_31": 1,
+      "chunk_4": 1,
+      "chunk_27": 0
+    }
+  },
+  {
+    "question": "How does multi-head attention work?",
+    "relevance": {
+      "chunk_12": 2,
+      "chunk_9": 2,
+      "chunk_10": 2,
+      "chunk_5": 1,
+      "chunk_8": 1
+    }
+  },
+  {
+    "question": "Why does the Transformer use positional encoding?",
+    "relevance": {
+      "chunk_16": 2,
+      "chunk_7": 0,
+      "chunk_23": 0,
+      "chunk_6": 0,
+      "chunk_28": 0
+    }
+  },
+  {
+    "question": "How does the Transformer handle recurrence?",
+    "relevance": {
+      "chunk_4": 2,
+      "chunk_31": 2,
+      "chunk_6": 1,
+      "chunk_5": 1,
+      "chunk_30": 0
+    }
+  },
+  {
+    "question": "What is the role of dropout in the Transformer?",
+    "relevance": {
+      "chunk_28": 2,
+      "chunk_25": 1,
+      "chunk_29": 0,
+      "chunk_23": 0,
+      "chunk_24": 0
+    }
+  }
+]

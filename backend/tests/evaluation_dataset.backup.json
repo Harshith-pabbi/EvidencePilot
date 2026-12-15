@@ -1,0 +1,88 @@
+[
+  {
+    "id": "Q7",
+    "question": "Why does sequential computation limit recurrent models during training?",
+    "answerable": true,
+    "expected_answer": "Sequential dependencies prevent parallelization across positions within a training example, limiting computational efficiency.",
+    "relevant_chunk_ids": [
+      "chunk_3"
+    ],
+    "category": "computational_efficiency",
+    "difficulty": "medium"
+  },
+  {
+    "id": "Q8",
+    "question": "What architecture does the Transformer use instead of recurrent or convolutional layers?",
+    "answerable": true,
+    "expected_answer": "The Transformer uses attention-based mechanisms without recurrence or convolution.",
+    "relevant_chunk_ids": [
+      "chunk_4"
+    ],
+    "category": "architecture",
+    "difficulty": "easy"
+  },
+  {
+    "id": "Q9",
+    "question": "What is self-attention?",
+    "answerable": true,
+    "expected_answer": "Self-attention relates different positions within a sequence to compute representations of those positions.",
+    "relevant_chunk_ids": [
+      "chunk_5"
+    ],
+    "category": "attention",
+    "difficulty": "easy"
+  },
+  {
+    "id": "Q10",
+    "question": "What are the two main sublayers in each Transformer encoder layer?",
+    "answerable": true,
+    "expected_answer": "Each encoder layer contains a multi-head self-attention sublayer and a position-wise feed-forward network.",
+    "relevant_chunk_ids": [
+      "chunk_7"
+    ],
+    "category": "architecture",
+    "difficulty": "easy"
+  },
+  {
+    "id": "Q11",
+    "question": "How does the Transformer decoder prevent positions from attending to future tokens?",
+    "answerable": true,
+    "expected_answer": "It uses masking in the decoder's self-attention to prevent a position from attending to subsequent positions.",
+    "relevant_chunk_ids": [
+      "chunk_8"
+    ],
+    "category": "attention",
+    "difficulty": "medium"
+  },
+  {
+    "id": "Q12",
+    "question": "Why is scaled dot-product attention divided by the square root of the key dimension?",
+    "answerable": true,
+    "expected_answer": "Scaling prevents dot products from becoming excessively large, which can push softmax into regions with extremely small gradients.",
+    "relevant_chunk_ids": [
+      "chunk_10"
+    ],
+    "category": "attention",
+    "difficulty": "medium"
+  },
+  {
+    "id": "Q13",
+    "question": "What is the purpose of the position-wise feed-forward network?",
+    "answerable": true,
+    "expected_answer": "It applies the same fully connected feed-forward transformation independently to each position in the sequence.",
+    "relevant_chunk_ids": [
+      "chunk_11"
+    ],
+    "category": "architecture",
+    "difficulty": "medium"
+  },
+  {
+    "id": "Q14",
+    "question": "Does the original Transformer paper report using a convolutional neural network for its encoder?",
+    "answerable": false,
+    "expected_answer": "",
+    "relevant_chunk_ids": [],
+    "category": "unanswerable",
+    "difficulty": "medium"
+  }
+]

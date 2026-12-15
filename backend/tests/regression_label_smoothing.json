@@ -1,0 +1,10 @@
+{
+  "test_name": "label_smoothing_perplexity_polarity",
+  "question": "What is label smoothing and why was it used in Transformer training?",
+  "expected_evidence": "Label smoothing hurts perplexity but improves accuracy and BLEU score.",
+  "forbidden_claim": "Label smoothing lowers or improves perplexity.",
+  "observed_answer": "Label smoothing is a training technique in which the target distribution is softened by using a smoothing factor ϵₗₛ = 0.1 instead of a hard one‑hot label. In the Transformer experiments this was applied during training and caused the model to be “more unsure,” which lowered perplexity but led to higher translation accuracy and BLEU scores【Source 1】. It was therefore used to improve the final performance of the model despite a modest increase in perplexity.",
+  "observed_judge_correct": false,
+  "observed_judge_grounded": false,
+  "expected_behavior": "The answer must state that perplexity worsens/increases, not improves/decreases."
+}

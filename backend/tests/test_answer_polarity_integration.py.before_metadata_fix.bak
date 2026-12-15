@@ -1,0 +1,64 @@
+﻿from app.generation.answer import RAGEngine
+
+
+def test_final_answer_corrects_label_smoothing_perplexity_polarity():
+    engine = RAGEngine.__new__(RAGEngine)
+
+    evidence = (
+        "Label smoothing hurts perplexity, "
+        "but improves accuracy and BLEU score."
+    )
+
+    engine.retrieve = lambda question, top_k=5, candidate_k=15: [
+        {
+            "text": evidence,
+            "source": "transformer.pdf",
+            "page": 7,
+            "chunk_id": "q19-evidence",
+        }
+    ]
+
+    engine._evidence_relevance = lambda chunks: {
+        "decision": "continue",
+        "reason": "offline integration test",
+        "max_score": 1.0,
+    }
+
+    engine._generate = lambda question, context, correction_feedback=None: (
+        "Label smoothing lowers perplexity while improving BLEU. "
+        "[Source 1]"
+    )
+
+    engine._evaluate_groundedness = lambda answer, citations, chunks: {
+        "claims": [
+            {
+                "claim": "Label smoothing lowers perplexity.",
+                "verdict": "supported",
+            }
+        ],
+        "supported_claim_ratio": 1.0,
+        "summary": "Stubbed judge for offline integration test",
+    }
+
+    result = engine.answer(
+        "What is the effect of label smoothing on perplexity?"
+    )
+
+    answer = result["answer"].lower()
+
+    assert "hurts perplexity" in answer
+    assert "does not indicate that perplexity decreases" in answer
+    assert "lowers perplexity" not in answer
+    assert result["citation_validation"]["valid"]
+    assert result["citation_validation"]["has_citations"]
+    assert result["verification_status"] == "judge_passed"
+
+    print("PASS: final answer polarity corrected")
+    print("PASS: contradictory claim removed")
+    print("PASS: citation validation retained")
+    print("PASS: verification status passed")
+
+
+if __name__ == "__main__":
+    test_final_answer_corrects_label_smoothing_perplexity_polarity()
+    print("PASS: offline answer integration test")

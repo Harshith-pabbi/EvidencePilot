@@ -1,0 +1,330 @@
+{
+  "evaluation_metadata": {
+    "evaluator": "LLM-as-judge",
+    "model": "openai/gpt-oss-120b",
+    "dataset_path": "C:\\Users\\harsh\\EvidencePilot\\backend\\tests\\evaluation_dataset.json",
+    "status": "completed",
+    "updated_at_utc": "2026-12-13T13:50:27.252070+00:00",
+    "warning": "LLM judge metrics are estimates, not ground truth. Manually review a representative sample."
+  },
+  "summary": {
+    "total_questions": 8,
+    "answerable_questions": 7,
+    "unanswerable_questions": 1,
+    "successful_judgments": 8,
+    "judge_failures": 0,
+    "answerable_correctness_rate": 1,
+    "answerable_groundedness_rate": 0.8571,
+    "unanswerable_appropriate_abstention_rate": 1,
+    "overall_groundedness_rate": 0.875,
+    "valid_citation_marker_rate": 0.875,
+    "mean_latency_seconds": null,
+    "system_verification_pass_rate": 0.0
+  },
+  "progress": {
+    "completed_records": 8,
+    "total_questions": 8
+  },
+  "results": [
+    {
+      "id": "Q7",
+      "question": "Why does sequential computation limit recurrent models during training?",
+      "answerable": true,
+      "generated_answer": "Sequential computation forces recurrent models to process each time step one after another, because the hidden state at position t ( hₜ ) is a function of the previous hidden state ( hₜ₋₁ ) and the current input. This inherent step‑by‑step dependency “precludes parallelization within training examples” [Source 1]. As a result, when sequences are long the lack of parallelism becomes critical: memory constraints limit how many examples can be batched together, slowing training and reducing efficiency [Source 1].",
+      "expected_answer": "Sequential dependencies prevent parallelization across positions within a training example, limiting computational efficiency.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf"
+      ],
+      "citation_markers": [
+        1,
+        1
+      ],
+      "citation_markers_valid": true,
+      "abstained_by_phrase_check": false,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The generated answer accurately states that sequential computation forces step‑by‑step processing due to hidden‑state dependence, prevents parallelization within training examples, and leads to memory‑related batching limits, all of which are directly supported by the retrieved context."
+      },
+      "judge_error": null,
+      "generation_error": null,
+      "latency_seconds": null,
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          1
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      }
+    },
+    {
+      "id": "Q8",
+      "question": "What architecture does the Transformer use instead of recurrent or convolutional layers?",
+      "answerable": true,
+      "generated_answer": "The Transformer replaces recurrent and convolutional layers with a **pure attention‑based architecture**—specifically, stacks of multi‑head self‑attention (and related feed‑forward) layers that compute representations without any recurrence or convolution [Source 3][Source 4].",
+      "expected_answer": "The Transformer uses attention-based mechanisms without recurrence or convolution.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf"
+      ],
+      "citation_markers": [
+        3,
+        4
+      ],
+      "citation_markers_valid": true,
+      "abstained_by_phrase_check": false,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The generated answer correctly states that the Transformer uses a pure attention‑based architecture (stacks of multi‑head self‑attention and feed‑forward layers) instead of recurrent or convolutional layers, which is directly supported by the retrieved context (e.g., Source 3 and Source 4). No unsupported claims are present."
+      },
+      "judge_error": null,
+      "generation_error": null,
+      "latency_seconds": null,
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          3,
+          4
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      }
+    },
+    {
+      "id": "Q9",
+      "question": "What is self-attention?",
+      "answerable": true,
+      "generated_answer": "Self‑attention (also called intra‑attention) is an attention mechanism that relates the different positions of a single sequence to one another in order to compute a representation of that sequence. It works by mapping a query vector and a set of key‑value pairs (derived from the same sequence) to an output that is a weighted sum of the values, where the weights reflect the similarity between the query and each key【Source 4】. This allows each token to attend to, and incorporate information from, any other token in the same sequence.",
+      "expected_answer": "Self-attention relates different positions within a sequence to compute representations of those positions.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf"
+      ],
+      "citation_markers": [],
+      "citation_markers_valid": true,
+      "abstained_by_phrase_check": false,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer accurately defines self‑attention as relating positions within a single sequence to compute a representation, and correctly describes the query‑key‑value weighted‑sum mechanism, all of which are supported by Source 4 and Source 3."
+      },
+      "judge_error": null,
+      "generation_error": null,
+      "latency_seconds": null,
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          4
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      }
+    },
+    {
+      "id": "Q10",
+      "question": "What are the two main sublayers in each Transformer encoder layer?",
+      "answerable": true,
+      "generated_answer": "The encoder layer consists of two sub‑layers:\n\n1. A **multi‑head self‑attention** mechanism.  \n2. A **position‑wise fully‑connected feed‑forward network**.\n\nThese are described in the paper as “the first is a multi‑head self‑attention mechanism, and the second is a simple, position‑wise fully connected feed‑forward network”【Source 1】.",
+      "expected_answer": "Each encoder layer contains a multi-head self-attention sublayer and a position-wise feed-forward network.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf"
+      ],
+      "citation_markers": [],
+      "citation_markers_valid": true,
+      "abstained_by_phrase_check": false,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The generated answer correctly states the two sublayers—multi‑head self‑attention and a position‑wise feed‑forward network—and these statements are directly supported by the retrieved context (Source 1). No unsupported claims are present."
+      },
+      "judge_error": null,
+      "generation_error": null,
+      "latency_seconds": null,
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      }
+    },
+    {
+      "id": "Q11",
+      "question": "How does the Transformer decoder prevent positions from attending to future tokens?",
+      "answerable": true,
+      "generated_answer": "The decoder blocks “future‑looking’’ attention by masking the attention scores.  \nDuring scaled dot‑product attention the model sets the scores for any illegal (future) connections to −∞ before the soft‑max, so those positions receive zero weight and cannot be attended to. This masking preserves the auto‑regressive property by preventing each decoder position from attending to tokens that come later in the sequence【Source 3】.",
+      "expected_answer": "It uses masking in the decoder's self-attention to prevent a position from attending to subsequent positions.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf"
+      ],
+      "citation_markers": [],
+      "citation_markers_valid": true,
+      "abstained_by_phrase_check": false,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer accurately states that the decoder uses masking (setting scores to –∞ before softmax) to block attention to future tokens, which is directly supported by Source 3."
+      },
+      "judge_error": null,
+      "generation_error": null,
+      "latency_seconds": null,
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          3
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      }
+    },
+    {
+      "id": "Q12",
+      "question": "Why is scaled dot-product attention divided by the square root of the key dimension?",
+      "answerable": true,
+      "generated_answer": "Scaled dot‑product attention divides the raw dot products by √dₖ to keep their magnitude from growing with the size of the key vectors.  \n\n* The dot product of a query q and a key k has variance dₖ (because each component has variance 1) → its magnitude tends to increase as the dimension grows【Source 2】.  \n* When the dot products become large, the subsequent soft‑max operates in regions with extremely small gradients, which harms learning【Source 1】.  \n* By scaling the dot products with the factor 1/√dₖ, the variance is normalized to 1, preventing the soft‑max saturation and preserving useful gradients【Source 1】【Source 3】.  \n\nThus the division by √dₖ stabilizes the attention scores for large key dimensions.",
+      "expected_answer": "Scaling prevents dot products from becoming excessively large, which can push softmax into regions with extremely small gradients.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf"
+      ],
+      "citation_markers": [],
+      "citation_markers_valid": true,
+      "abstained_by_phrase_check": false,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The generated answer correctly explains that dividing by √dₖ prevents dot‑product magnitudes from growing with dimension, avoids softmax saturation and tiny gradients, and normalizes variance to 1. All these points are directly supported by the retrieved context (Source 1 and Source 2). No unsupported statements are present."
+      },
+      "judge_error": null,
+      "generation_error": null,
+      "latency_seconds": null,
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          2,
+          1,
+          1,
+          3
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      }
+    },
+    {
+      "id": "Q13",
+      "question": "What is the purpose of the position-wise feed-forward network?",
+      "answerable": true,
+      "generated_answer": "The position‑wise feed‑forward network is the second sub‑layer in each encoder and decoder layer.  \nIt applies a fully‑connected transformation **independently to each position** after the attention sub‑layer, giving the model additional non‑linear processing capacity for every token.  \n\n**Evidence**  \n- Source 1: “In addition to attention sub‑layers, each of the layers in our encoder and decoder contains a fully connected feed‑forward network, which is applied to each position separately and identically.”  \n- Source 2: “Each layer has two sub‑layers. The first is a multi‑head self‑attention mechanism, and the second is a simple, position‑wise fully connected feed‑forward network.”  \n\n**Inference**  \nThus, the purpose of the position‑wise feed‑forward network is to provide per‑position, fully‑connected processing that complements the attention mechanism.",
+      "expected_answer": "It applies the same fully connected feed-forward transformation independently to each position in the sequence.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf"
+      ],
+      "citation_markers": [],
+      "citation_markers_valid": true,
+      "abstained_by_phrase_check": false,
+      "judge": {
+        "correct": true,
+        "grounded": false,
+        "abstained_appropriately": true,
+        "unsupported_claims": [
+          "giving the model additional non‑linear processing capacity for every token"
+        ],
+        "reason": "The answer correctly notes that the feed‑forward network is applied independently to each position, which is supported by the context. However, the claim that it provides additional non‑linear processing capacity for every token is not explicitly mentioned in the retrieved passages, making the answer not fully grounded."
+      },
+      "judge_error": null,
+      "generation_error": null,
+      "latency_seconds": null,
+      "citation_validation": {
+        "has_citations": false,
+        "citation_numbers": [],
+        "all_indices_in_range": true,
+        "valid": false
+      }
+    },
+    {
+      "id": "Q14",
+      "question": "Does the original Transformer paper report using a convolutional neural network for its encoder?",
+      "answerable": false,
+      "generated_answer": "No. The paper states that the Transformer relies **entirely on self‑attention** and does **not** use convolutional networks (or RNNs) in its encoder (or decoder). For example, the authors note that the Transformer “is the first transduction model relying entirely on self‑attention … without using … convolution”【Source 2】, and they describe the architecture as being “based solely on attention mechanisms, dispensing with … convolutions entirely”【Source 3】.",
+      "expected_answer": "",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf",
+        "1706.03762v7.pdf"
+      ],
+      "citation_markers": [],
+      "citation_markers_valid": true,
+      "abstained_by_phrase_check": false,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer correctly states that the paper reports no convolutional network in the encoder, and this is directly supported by Source 2 and Source 3."
+      },
+      "judge_error": null,
+      "generation_error": null,
+      "latency_seconds": null,
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          2,
+          3
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      }
+    }
+  ]
+}

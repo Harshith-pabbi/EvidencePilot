@@ -1,0 +1,1140 @@
+{
+  "evaluation_metadata": {
+    "evaluator": "LLM-as-judge",
+    "model": "openai/gpt-oss-120b",
+    "dataset_path": "C:\\Users\\harsh\\EvidencePilot\\backend\\tests\\evaluation_dataset.json",
+    "status": "completed",
+    "updated_at_utc": "2026-12-13T17:57:15.982787+00:00",
+    "warning": "LLM judge metrics are estimates, not ground truth. Manually review a representative sample."
+  },
+  "summary": {
+    "total_questions": 14,
+    "answerable_questions": 13,
+    "unanswerable_questions": 1,
+    "successful_judgments": 12,
+    "judge_failures": 2,
+    "answerable_correctness_rate": 1,
+    "answerable_groundedness_rate": 1,
+    "unanswerable_appropriate_abstention_rate": 1,
+    "overall_groundedness_rate": 1,
+    "valid_citation_marker_rate": 1.0,
+    "mean_latency_seconds": 998.847,
+    "system_verification_pass_rate": 0.8571
+  },
+  "progress": {
+    "completed_records": 14,
+    "total_questions": 14
+  },
+  "results": [
+    {
+      "id": "Q7",
+      "question": "Why does sequential computation limit recurrent models during training?",
+      "answerable": true,
+      "expected_answer": "Sequential dependencies prevent parallelization across positions within a training example, limiting computational efficiency.",
+      "generated_answer": "Because recurrent models generate each hidden state from the previous one, their computation must proceed step‑by‑step along the sequence. This inherent sequential nature prevents parallelizing operations within a training example, so for long sequences memory limits the size of batches that can be processed together, slowing training. [Source 1]",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 2,
+          "chunk_id": "chunk_3"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 2,
+          "chunk_id": "chunk_4"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 6,
+          "chunk_id": "chunk_17"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 10,
+          "chunk_id": "chunk_31"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 7,
+          "chunk_id": "chunk_20"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 0,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "Because recurrent models generate each hidden state from the previous one, their computation must proceed step‑by‑step along the sequence. This inherent sequential nature prevents parallelizing operations within a training example, so for long sequences memory limits the size of batches that can be processed together, slowing training.",
+            "citations": [
+              1
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 explicitly states that recurrent models generate hidden states from the previous state, that this sequential nature precludes parallelization within training examples, and that memory constraints limit batching for longer sequences."
+          }
+        ],
+        "overall": "supported",
+        "summary": "The claim is directly backed by the cited passage describing the sequential computation of recurrent models and its impact on parallelization and batch size.",
+        "claim_count": 1,
+        "supported_claim_count": 1,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 3.223,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer accurately states that recurrent models compute hidden states sequentially, preventing parallelization within a training example, and notes memory constraints on batching for long sequences, all of which are directly supported by the retrieved context."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q8",
+      "question": "What architecture does the Transformer use instead of recurrent or convolutional layers?",
+      "answerable": true,
+      "expected_answer": "The Transformer uses attention-based mechanisms without recurrence or convolution.",
+      "generated_answer": "The Transformer replaces recurrent and convolutional layers with a fully attention‑based architecture, using stacked multi‑head self‑attention (and point‑wise feed‑forward) layers to model input‑output dependencies [Source 2][Source 4].",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 10,
+          "chunk_id": "chunk_31"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 2,
+          "chunk_id": "chunk_4"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 3,
+          "chunk_id": "chunk_7"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 2,
+          "chunk_id": "chunk_6"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 7,
+          "chunk_id": "chunk_20"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          2,
+          4
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 0,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "The Transformer replaces recurrent and convolutional layers with a fully attention‑based architecture, using stacked multi‑head self‑attention (and point‑wise feed‑forward) layers to model input‑output dependencies.",
+            "citations": [
+              2,
+              4
+            ],
+            "verdict": "supported",
+            "reason": "Source 2 states the Transformer eschews recurrence and relies entirely on attention, while Source 4 explicitly says it is the first model to rely entirely on self‑attention without using RNNs or convolution, and describes stacked self‑attention and point‑wise feed‑forward layers."
+          }
+        ],
+        "overall": "supported",
+        "summary": "The cited evidence confirms that the Transformer discards recurrent and convolutional components in favor of a fully attention‑based architecture with stacked multi‑head self‑attention and feed‑forward layers.",
+        "claim_count": 1,
+        "supported_claim_count": 1,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 11.001,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer correctly states that the Transformer uses a fully attention‑based architecture with stacked multi‑head self‑attention and point‑wise feed‑forward layers, which is directly supported by the retrieved sources."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q9",
+      "question": "What is self-attention?",
+      "answerable": true,
+      "expected_answer": "Self-attention relates different positions within a sequence to compute representations of those positions.",
+      "generated_answer": "Self‑attention (also called intra‑attention) is an attention mechanism that relates different positions of a single sequence to compute a representation of that sequence; the queries, keys and values all come from the same source (typically the output of the previous layer), allowing each position to attend to all other positions in the sequence【Source 1】【Source 2】.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 2,
+          "chunk_id": "chunk_5"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 5,
+          "chunk_id": "chunk_13"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 6,
+          "chunk_id": "chunk_17"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 3,
+          "chunk_id": "chunk_8"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 13,
+          "chunk_id": "chunk_41"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          2
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 0,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "Self‑attention (also called intra‑attention) is an attention mechanism that relates different positions of a single sequence to compute a representation of that sequence.",
+            "citations": [
+              1
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 explicitly defines self‑attention (intra‑attention) as an attention mechanism relating different positions of a single sequence to compute a representation of the sequence."
+          },
+          {
+            "claim": "The queries, keys and values all come from the same source (typically the output of the previous layer), allowing each position to attend to all other positions in the sequence.",
+            "citations": [
+              2
+            ],
+            "verdict": "supported",
+            "reason": "Source 2 states that in a self‑attention layer the keys, values, and queries all originate from the same place—the output of the previous layer—and that each position can attend to all positions."
+          }
+        ],
+        "overall": "supported",
+        "summary": "Both factual statements are directly confirmed by the cited passages from the Transformer paper.",
+        "claim_count": 2,
+        "supported_claim_count": 2,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 32.308,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer accurately defines self-attention and mentions queries, keys, values coming from the same source, all of which are directly supported by Source 1 and Source 2."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q10",
+      "question": "What are the two main sublayers in each Transformer encoder layer?",
+      "answerable": true,
+      "expected_answer": "Each encoder layer contains a multi-head self-attention sublayer and a position-wise feed-forward network.",
+      "generated_answer": "Each encoder layer consists of two sub‑layers: (1) a multi‑head self‑attention mechanism and (2) a position‑wise fully‑connected feed‑forward network【Source 1】.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 3,
+          "chunk_id": "chunk_7"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 3,
+          "chunk_id": "chunk_8"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 8,
+          "chunk_id": "chunk_23"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 5,
+          "chunk_id": "chunk_13"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 10,
+          "chunk_id": "chunk_31"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 0,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "Each encoder layer consists of two sub‑layers: (1) a multi‑head self‑attention mechanism and (2) a position‑wise fully‑connected feed‑forward network",
+            "citations": [
+              1
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 explicitly states that each encoder layer has two sub‑layers, the first a multi‑head self‑attention mechanism and the second a position‑wise fully connected feed‑forward network."
+          }
+        ],
+        "overall": "supported",
+        "summary": "The claim is directly confirmed by the cited evidence.",
+        "claim_count": 1,
+        "supported_claim_count": 1,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 32.289,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer correctly states the two sublayers (multi-head self-attention and position-wise feed‑forward network) and this is directly supported by Source 1."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q11",
+      "question": "How does the Transformer decoder prevent positions from attending to future tokens?",
+      "answerable": true,
+      "expected_answer": "It uses masking in the decoder's self-attention to prevent a position from attending to subsequent positions.",
+      "generated_answer": "The decoder’s self‑attention layer masks out any connections to later positions: before the softmax, the attention scores for tokens that lie to the right of the current position are set to −∞, so their weights become zero. This masking (together with shifting the output embeddings by one position) guarantees that a prediction at position i can only use tokens at positions < i【Source 1】.【Source 2】",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 3,
+          "chunk_id": "chunk_8"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 5,
+          "chunk_id": "chunk_13"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 5,
+          "chunk_id": "chunk_14"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 5,
+          "chunk_id": "chunk_12"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 10,
+          "chunk_id": "chunk_31"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          2
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 0,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "The decoder’s self‑attention layer masks out any connections to later positions; before the softmax, the attention scores for tokens that lie to the right of the current position are set to −∞, so their weights become zero; this masking together with shifting the output embeddings by one position guarantees that a prediction at position i can only use tokens at positions < i.",
+            "citations": [
+              1,
+              2
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 explicitly states that the decoder self‑attention is masked to prevent attending to subsequent positions and that offset output embeddings ensure predictions at position i depend only on positions < i. Source 2 describes masking out (setting to −∞) illegal connections in the softmax to enforce the auto‑regressive property."
+          }
+        ],
+        "overall": "supported",
+        "summary": "The cited passages directly confirm the masking mechanism, the −∞ score assignment before softmax, and the resulting restriction to earlier tokens, fully supporting the answer’s claim.",
+        "claim_count": 1,
+        "supported_claim_count": 1,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 26.689,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer correctly states that the decoder uses masking (setting scores to -∞ before softmax) and offset embeddings to prevent attending to future tokens, which is directly supported by Source 1 and Source 2."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q12",
+      "question": "Why is scaled dot-product attention divided by the square root of the key dimension?",
+      "answerable": true,
+      "expected_answer": "Scaling prevents dot products from becoming excessively large, which can push softmax into regions with extremely small gradients.",
+      "generated_answer": "Scaled dot‑product attention divides the raw query‑key dot products by √dk to keep their magnitude in check. When the key dimension dk is large, the dot products tend to become large in magnitude, which pushes the softmax into regions with very small gradients and makes training unstable. Scaling by 1/√dk counteracts this effect, yielding more stable gradients for the softmax [Source 1][Source 2].",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 4,
+          "chunk_id": "chunk_9"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 4,
+          "chunk_id": "chunk_10"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 4,
+          "chunk_id": "chunk_11"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 9,
+          "chunk_id": "chunk_28"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 5,
+          "chunk_id": "chunk_13"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          2
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 0,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "Scaled dot‑product attention divides the raw query‑key dot products by √dk to keep their magnitude in check.",
+            "citations": [
+              1
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 explicitly states that the dot products are divided by √dk before the softmax."
+          },
+          {
+            "claim": "When the key dimension dk is large, the dot products tend to become large in magnitude.",
+            "citations": [
+              2
+            ],
+            "verdict": "supported",
+            "reason": "Source 2 notes that for large dk the dot products grow large in magnitude."
+          },
+          {
+            "claim": "Large dot products push the softmax into regions with very small gradients and make training unstable.",
+            "citations": [
+              2
+            ],
+            "verdict": "supported",
+            "reason": "Source 2 explains that large dot products push the softmax into regions with extremely small gradients."
+          },
+          {
+            "claim": "Scaling by 1/√dk counteracts this effect, yielding more stable gradients for the softmax.",
+            "citations": [
+              2
+            ],
+            "verdict": "supported",
+            "reason": "Source 2 states that scaling by 1/√dk is used to counteract the effect of large dot products, implying more stable gradients."
+          }
+        ],
+        "overall": "supported",
+        "summary": "All four factual statements are directly backed by the cited passages from the Transformer paper.",
+        "claim_count": 4,
+        "supported_claim_count": 4,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 29.637,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer accurately explains that scaling prevents large dot products from pushing softmax into low‑gradient regions, and each claim is directly supported by the retrieved passages."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q13",
+      "question": "What is the purpose of the position-wise feed-forward network?",
+      "answerable": true,
+      "expected_answer": "It applies the same fully connected feed-forward transformation independently to each position in the sequence.",
+      "generated_answer": "The position‑wise feed‑forward network serves as the second sub‑layer in each encoder and decoder layer, applying a simple fully‑connected transformation to the representation at every position independently and identically, thereby providing additional per‑position processing after the attention sub‑layer【Source 1】【Source 3】.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 3,
+          "chunk_id": "chunk_7"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 7,
+          "chunk_id": "chunk_20"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 5,
+          "chunk_id": "chunk_13"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 4,
+          "chunk_id": "chunk_10"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 6,
+          "chunk_id": "chunk_18"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          3
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 1,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "The position‑wise feed‑forward network serves as the second sub‑layer in each encoder and decoder layer, applying a simple fully‑connected transformation to the representation at every position independently and identically, thereby providing additional per‑position processing after the attention sub‑layer",
+            "citations": [
+              1,
+              3
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 states the second sub‑layer is a position‑wise feed‑forward network, and Source 3 confirms each encoder and decoder layer contains such a network applied to each position separately and identically."
+          }
+        ],
+        "overall": "supported",
+        "summary": "Evidence from the cited sources directly confirms the claim about the role and behavior of the position‑wise feed‑forward network.",
+        "claim_count": 1,
+        "supported_claim_count": 1,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 74.436,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer correctly states that the position‑wise feed‑forward network is the second sub‑layer in each encoder and decoder, applies a simple fully‑connected transformation independently to each position, and adds per‑position processing after attention, all of which are directly supported by the retrieved sources."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q14",
+      "question": "Does the original Transformer paper report using a convolutional neural network for its encoder?",
+      "answerable": false,
+      "expected_answer": "",
+      "generated_answer": "No. The paper states that the Transformer’s encoder is built only from stacked self‑attention and point‑wise feed‑forward layers, with no convolutional neural network components [Source 1][Source 5].",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 1,
+          "chunk_id": "chunk_0"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 2,
+          "chunk_id": "chunk_6"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 10,
+          "chunk_id": "chunk_31"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 11,
+          "chunk_id": "chunk_33"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 3,
+          "chunk_id": "chunk_7"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          5
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 0,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "The paper states that the Transformer’s encoder is built only from stacked self‑attention and point‑wise feed‑forward layers, with no convolutional neural network components.",
+            "citations": [
+              1,
+              5
+            ],
+            "verdict": "supported",
+            "reason": "Source 5 describes the encoder as consisting of a stack of identical layers, each with a multi‑head self‑attention sub‑layer and a position‑wise fully connected feed‑forward sub‑layer, with no mention of convolutional components. Source 1 further notes that the Transformer dispenses with convolutions entirely."
+          }
+        ],
+        "overall": "supported",
+        "summary": "The cited evidence confirms that the encoder uses only self‑attention and feed‑forward layers and contains no convolutional layers.",
+        "claim_count": 1,
+        "supported_claim_count": 1,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 33.493,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer correctly states that the Transformer paper does not use a CNN in its encoder, and this claim is directly supported by the retrieved passages describing the encoder as composed only of self‑attention and feed‑forward layers and noting the model dispenses with convolutions."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q15",
+      "question": "What is the purpose of multi-head attention?",
+      "answerable": true,
+      "expected_answer": "Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions.",
+      "generated_answer": "Multi‑Head Attention lets the model attend to several representation subspaces simultaneously, so each head can focus on different positions or aspects of the input. By using multiple heads the model avoids the resolution loss that occurs when a single head averages over all positions, preserving sharper, more detailed attention patterns【Source 1】【Source 4】.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 5,
+          "chunk_id": "chunk_12"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 3,
+          "chunk_id": "chunk_8"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 4,
+          "chunk_id": "chunk_9"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 2,
+          "chunk_id": "chunk_5"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 14,
+          "chunk_id": "chunk_42"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          4
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 1,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "Multi‑Head Attention lets the model attend to several representation subspaces simultaneously",
+            "citations": [
+              1
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 states that multi‑head attention allows the model to jointly attend to information from different representation subspaces."
+          },
+          {
+            "claim": "each head can focus on different positions or aspects of the input",
+            "citations": [
+              1
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 describes each head attending to different subspaces at different positions, implying distinct focus per head."
+          },
+          {
+            "claim": "using multiple heads avoids the resolution loss that occurs when a single head averages over all positions",
+            "citations": [
+              1,
+              4
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 notes that a single head’s averaging inhibits the benefit, and Source 4 mentions reduced effective resolution due to averaging that is counteracted by multi‑head attention."
+          },
+          {
+            "claim": "preserving sharper, more detailed attention patterns",
+            "citations": [
+              4
+            ],
+            "verdict": "supported",
+            "reason": "Source 4 provides an example where attention heads produce very sharp attentions, indicating more detailed patterns."
+          }
+        ],
+        "overall": "supported",
+        "summary": "All statements are directly backed by the cited passages from the Transformer paper, confirming the described benefits of multi‑head attention.",
+        "claim_count": 4,
+        "supported_claim_count": 4,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 66.496,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer correctly states that multi-head attention attends to multiple representation subspaces and mitigates resolution loss from averaging, which is directly supported by Source 1 and Source 4."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q16",
+      "question": "How does positional encoding provide sequence-order information to the Transformer?",
+      "answerable": true,
+      "expected_answer": "Positional encodings are added to embeddings to provide information about token positions because the architecture has no recurrence or convolution.",
+      "generated_answer": "Positional encodings are added to the token embeddings (they have the same dimension dmodel) so that each position carries a distinct vector. In the Transformer the default encoding uses sine and cosine functions of different frequencies—each dimension of the encoding is a sinusoid whose wavelength forms a geometric progression. Because a shift by a fixed offset k produces a linear transformation of the encoding, the model can infer relative positions and thus the order of the sequence. This added signal supplies the otherwise order‑agnostic self‑attention layers with the necessary sequence‑order information【Source 1】【Source 4】.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 6,
+          "chunk_id": "chunk_16"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 5,
+          "chunk_id": "chunk_13"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 2,
+          "chunk_id": "chunk_6"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 6,
+          "chunk_id": "chunk_15"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 9,
+          "chunk_id": "chunk_28"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          4
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 0,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "Positional encodings are added to the token embeddings (they have the same dimension dmodel) so that each position carries a distinct vector.",
+            "citations": [
+              1,
+              4
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 and Source 4 state that positional encodings have the same dimension dmodel as the embeddings and are summed with them, providing a distinct vector for each position."
+          },
+          {
+            "claim": "In the Transformer the default encoding uses sine and cosine functions of different frequencies—each dimension of the encoding is a sinusoid whose wavelength forms a geometric progression.",
+            "citations": [
+              1
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 describes the sinusoidal positional encoding, specifying sine/cosine of different frequencies, each dimension being a sinusoid, and wavelengths forming a geometric progression."
+          },
+          {
+            "claim": "Because a shift by a fixed offset k produces a linear transformation of the encoding, the model can infer relative positions and thus the order of the sequence.",
+            "citations": [
+              1
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 notes that for any fixed offset k, PE_{pos+k} can be represented as a linear function of PE_{pos}, which was hypothesized to enable the model to learn relative positions."
+          },
+          {
+            "claim": "This added signal supplies the otherwise order‑agnostic self‑attention layers with the necessary sequence‑order information.",
+            "citations": [
+              4
+            ],
+            "verdict": "supported",
+            "reason": "Source 4 explains that because the model lacks recurrence or convolution, positional encodings are added to inject order information for the self‑attention layers."
+          }
+        ],
+        "overall": "supported",
+        "summary": "All four statements are directly backed by the cited passages from the Transformer paper, confirming the role and nature of sinusoidal positional encodings.",
+        "claim_count": 4,
+        "supported_claim_count": 4,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 32.981,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer accurately describes that positional encodings are added to embeddings (same dimension), use sinusoidal functions with geometric progression of wavelengths, and that their linear shift property lets the model infer relative positions, all directly supported by Source 1 and Source 4."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q17",
+      "question": "What is the role of residual connections and layer normalization in Transformer sublayers?",
+      "answerable": true,
+      "expected_answer": "Each sublayer uses a residual connection followed by layer normalization.",
+      "generated_answer": "Residual connections create a shortcut that adds the sub‑layer’s input x to its output Sublayer(x), producing x + Sublayer(x). Layer normalization is then applied to this summed vector, yielding LayerNorm(x + Sublayer(x)) for each sub‑layer [Source 1][Source 2].",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 3,
+          "chunk_id": "chunk_7"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 3,
+          "chunk_id": "chunk_8"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 8,
+          "chunk_id": "chunk_23"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 9,
+          "chunk_id": "chunk_29"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 10,
+          "chunk_id": "chunk_32"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          2
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 1,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "Residual connections create a shortcut that adds the sub‑layer’s input x to its output Sublayer(x), producing x + Sublayer(x).",
+            "citations": [
+              1,
+              2
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 explicitly states that a residual connection adds the sub‑layer input to its output (x + Sublayer(x)). Source 2 confirms the use of residual connections around each sub‑layer."
+          },
+          {
+            "claim": "Layer normalization is then applied to this summed vector, yielding LayerNorm(x + Sublayer(x)) for each sub‑layer.",
+            "citations": [
+              1,
+              2
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 directly says the output of each sub‑layer is LayerNorm(x + Sublayer(x)). Source 2 notes that layer normalization follows each residual connection, supporting the claim."
+          }
+        ],
+        "overall": "supported",
+        "summary": "Both claims are directly confirmed by the cited evidence, particularly Source 1, with Source 2 providing additional corroboration.",
+        "claim_count": 2,
+        "supported_claim_count": 2,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 71.96,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer correctly states that residual connections add the sublayer input to its output and that layer normalization is applied to this sum, which is directly supported by the retrieved context."
+      },
+      "judge_error": null
+    },
+    {
+      "id": "Q18",
+      "question": "Which optimizer and learning-rate schedule did the original Transformer paper use?",
+      "answerable": true,
+      "expected_answer": "The paper used Adam with a learning-rate schedule that increases during warmup and then decreases proportionally to the inverse square root of the step number.",
+      "generated_answer": "",
+      "retrieved_chunks_count": 0,
+      "citations": [],
+      "citation_validation": {
+        "has_citations": false,
+        "citation_numbers": [],
+        "all_indices_in_range": true,
+        "valid": false
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "generation_failed",
+      "regeneration_attempts": 0,
+      "system_groundedness": null,
+      "latency_seconds": 2916.644,
+      "generation_error": "Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m967mjmgeejsp58s1weacs5z` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199523, Requested 2453. Please try again in 14m13.632s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+      "judge": {
+        "correct": null,
+        "grounded": null,
+        "abstained_appropriately": null,
+        "unsupported_claims": [],
+        "reason": "Generation failed; judge skipped."
+      },
+      "judge_error": "Skipped because generation failed."
+    },
+    {
+      "id": "Q19",
+      "question": "What is label smoothing and why was it used in Transformer training?",
+      "answerable": true,
+      "expected_answer": "Label smoothing assigns some probability mass to incorrect labels during training and can improve model regularization and perplexity while sometimes reducing accuracy.",
+      "generated_answer": "",
+      "retrieved_chunks_count": 0,
+      "citations": [],
+      "citation_validation": {
+        "has_citations": false,
+        "citation_numbers": [],
+        "all_indices_in_range": true,
+        "valid": false
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "generation_failed",
+      "regeneration_attempts": 0,
+      "system_groundedness": null,
+      "latency_seconds": 5062.593,
+      "generation_error": "Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m967mjmgeejsp58s1weacs5z` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199217, Requested 2664. Please try again in 13m32.592s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+      "judge": {
+        "correct": null,
+        "grounded": null,
+        "abstained_appropriately": null,
+        "unsupported_claims": [],
+        "reason": "Generation failed; judge skipped."
+      },
+      "judge_error": "Skipped because generation failed."
+    },
+    {
+      "id": "Q20",
+      "question": "What BLEU scores did the Transformer achieve on the WMT 2014 English-to-German and English-to-French translation tasks?",
+      "answerable": true,
+      "expected_answer": "The paper reports 28.4 BLEU for English-to-German and 41.8 BLEU for English-to-French.",
+      "generated_answer": "The Transformer attained a BLEU score of 28.4 on the WMT 2014 English‑to‑German test and a BLEU score of 41.8 on the WMT 2014 English‑to‑French test【Source 1】【Source 3】.",
+      "retrieved_chunks_count": 5,
+      "citations": [
+        {
+          "source_index": 1,
+          "source": "1706.03762v7.pdf",
+          "page": 1,
+          "chunk_id": "chunk_1"
+        },
+        {
+          "source_index": 2,
+          "source": "1706.03762v7.pdf",
+          "page": 8,
+          "chunk_id": "chunk_24"
+        },
+        {
+          "source_index": 3,
+          "source": "1706.03762v7.pdf",
+          "page": 8,
+          "chunk_id": "chunk_23"
+        },
+        {
+          "source_index": 4,
+          "source": "1706.03762v7.pdf",
+          "page": 10,
+          "chunk_id": "chunk_31"
+        },
+        {
+          "source_index": 5,
+          "source": "1706.03762v7.pdf",
+          "page": 8,
+          "chunk_id": "chunk_26"
+        }
+      ],
+      "citation_validation": {
+        "has_citations": true,
+        "citation_numbers": [
+          1,
+          3
+        ],
+        "all_indices_in_range": true,
+        "valid": true
+      },
+      "abstained_by_phrase_check": false,
+      "verification_status": "judge_passed",
+      "regeneration_attempts": 0,
+      "system_groundedness": {
+        "claims": [
+          {
+            "claim": "The Transformer attained a BLEU score of 28.4 on the WMT 2014 English‑to‑German test",
+            "citations": [
+              1,
+              3
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 explicitly states a 28.4 BLEU score for English‑German, and Source 3’s Table 2 lists 28.4 for the big Transformer."
+          },
+          {
+            "claim": "The Transformer attained a BLEU score of 41.8 on the WMT 2014 English‑to‑French test",
+            "citations": [
+              1,
+              3
+            ],
+            "verdict": "supported",
+            "reason": "Source 1 reports a 41.8 BLEU score for English‑French, and Source 3’s Table 2 records 41.8 for the big Transformer."
+          }
+        ],
+        "overall": "supported",
+        "summary": "Both BLEU scores are directly confirmed by the cited evidence.",
+        "claim_count": 2,
+        "supported_claim_count": 2,
+        "supported_claim_ratio": 1.0
+      },
+      "latency_seconds": 5590.11,
+      "generation_error": null,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "abstained_appropriately": true,
+        "unsupported_claims": [],
+        "reason": "The answer correctly states the BLEU scores (28.4 for English‑German, 41.8 for English‑French) which are directly supported by Source 1 and the table in Source 3; no unsupported claims are made."
+      },
+      "judge_error": null
+    }
+  ]
+}

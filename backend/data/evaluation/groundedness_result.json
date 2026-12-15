@@ -1,0 +1,29 @@
+{
+  "question": "Why is scaled dot-product attention divided by the square root of the key dimension?",
+  "answer": "Scaled dot‑product attention divides the query‑key dot products by √dk to keep their magnitude from growing too large when the key dimension dk is large. Without this scaling, the dot products can become large, driving the softmax into regions with extremely small gradients; the √dk factor counteracts that effect and stabilizes the attention computation【Source 1】【Source 2】.",
+  "evaluation": {
+    "claims": [
+      {
+        "claim": "Scaled dot‑product attention divides the query‑key dot products by √dk to keep their magnitude from growing too large when the key dimension dk is large.",
+        "citations": [
+          1
+        ],
+        "verdict": "supported",
+        "reason": "Source 1 explicitly states that the dot products are divided by √dk before the softmax, describing the scaling step."
+      },
+      {
+        "claim": "Without this scaling, the dot products can become large, driving the softmax into regions with extremely small gradients; the √dk factor counteracts that effect and stabilizes the attention computation.",
+        "citations": [
+          2
+        ],
+        "verdict": "supported",
+        "reason": "Source 2 notes that for large dk the dot products grow large, pushing the softmax into regions with very small gradients, and that scaling by 1/√dk is introduced to counteract this effect."
+      }
+    ],
+    "overall": "supported",
+    "summary": "Both factual statements are directly backed by the cited passages from the Transformer paper, which describe the scaling operation and its purpose.",
+    "supported_claim_count": 2,
+    "claim_count": 2,
+    "supported_claim_ratio": 1.0
+  }
+}
