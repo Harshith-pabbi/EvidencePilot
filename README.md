@@ -1,303 +1,249 @@
 # EvidencePilot
-### Evidence-grounded RAG with relevance-aware abstention, citation validation, and answer safeguards
 
-EvidencePilot is a Retrieval-Augmented Generation (RAG) system built around a practical reliability goal:
+**Evidence-grounded Retrieval-Augmented Generation with relevance-aware abstention, citation checks, and answer safeguards.**
 
-> **When indexed evidence is weak or irrelevant, the system should abstain instead of confidently inventing an answer.**
+EvidencePilot is a Python/FastAPI RAG application built to reduce unsupported answers. It ingests PDF documents, chunks their text, creates dense vector indexes, retrieves and reranks candidate passages, and uses a Groq-hosted LLM to generate answers grounded in retrieved evidence.
 
-It retrieves passages from a document collection, ranks candidate evidence, applies a relevance gate, generates an answer with an LLM, and validates grounding and citations.
+The system also experiments with answer validation and retrieval evaluation. It is a portfolio/research prototype, not a production-ready or independently validated fact-checking service.
 
----
+## Why this project?
 
-## ✨ Highlights
+A conventional RAG demo often stops after retrieving passages and prompting an LLM. EvidencePilot explores an additional reliability question:
 
-- **Hybrid retrieval** gathers candidate passages.
-- **Cross-encoder reranking** refines retrieval ordering.
-- **Relevance-aware abstention** rejects clearly irrelevant evidence before generation.
-- **Grounded answer generation** uses retrieved context.
-- **Citation validation** checks citation markers and source-index validity.
-- **Answer safeguards** include groundedness checks, candidate selection, and a polarity safeguard for a known label-smoothing/perplexity conflict.
-- **Retrieval experiments** compare chunk sizes and overlaps.
-- **Evaluation metrics** include Recall@5 and Mean Reciprocal Rank (MRR).
+> What should the application do when the retrieved evidence is clearly irrelevant or does not support an answer?
 
----
+The current implementation includes a provisional relevance gate, citation-index validation, LLM-based groundedness evaluation, and safeguards for selected answer-rewriting failure modes.
 
-## 🧭 System Architecture
+## Features implemented
 
-```mermaid
-flowchart TD
-    A[Source document / PDF] --> B[Text extraction]
-    B --> C[Chunking]
-    C --> D[Embedding model]
-    C --> E[Chunk metadata]
-    D --> F[FAISS vector index]
-    E --> G[Retrieval corpus]
-    F --> H[Hybrid Retriever]
-    G --> H
-    H --> I[Candidate passages]
-    I --> J[Cross-Encoder Reranker]
-    J --> K{Relevance Gate}
-    K -- Clearly irrelevant --> L[Abstain: insufficient evidence]
-    K -- Potentially relevant --> M[Build cited context]
-    M --> N[Groq LLM]
-    N --> O[Answer validation]
-    O --> P[Grounded answer + citations]
-    O --> Q[Verification / correction path]
-    Q --> P
-```
+- PDF text extraction and configurable text chunking.
+- Dense embeddings using `sentence-transformers/all-MiniLM-L6-v2`.
+- FAISS vector indexing.
+- Hybrid retrieval and cross-encoder reranking.
+- Relevance-aware abstention when available reranker scores indicate clearly irrelevant evidence.
+- Groq LLM answer generation with inline source markers.
+- Citation-index validation and groundedness checks.
+- Candidate-answer selection and a polarity safeguard for a label-smoothing/perplexity regression case.
+- Retrieval evaluation scripts for Recall@K, Hit Rate@K, MRR, nDCG@K, and retrieval latency.
+- LLM-as-judge answer evaluation with checkpointing and rate-limit retries.
 
-### Request-time flow
-
-1. User submits a question.
-2. Hybrid retrieval gathers candidate passages.
-3. Cross-encoder reranking orders candidates.
-4. The relevance gate examines available reranker scores.
-5. Clearly low-relevance evidence triggers abstention.
-6. Potentially relevant evidence is assembled into context.
-7. The LLM generates an answer.
-8. Citation and answer checks run before returning the result.
-
----
-
-## 🔁 Relevance Gate & Abstention
+## Architecture
 
 ```mermaid
 flowchart TD
-    A[Top retrieved and reranked chunks] --> B{Usable reranker scores?}
-    B -- No --> C[Fail-open: continue]
-    B -- Yes --> D[Find maximum score]
-    D --> E{Maximum score <= threshold?}
-    E -- Yes --> F[Reject evidence]
-    F --> G[Return insufficient_relevance]
-    E -- No --> H[Continue to generation]
-    C --> H
-    H --> I[Generate and validate answer]
+    A[PDF document] --> B[Text extraction]
+    B --> C[Chunking and metadata]
+    C --> D[Sentence Transformer embeddings]
+    D --> E[FAISS index]
+    C --> F[Chunk metadata store]
+    E --> G[Hybrid retrieval]
+    F --> G
+    G --> H[Cross-encoder reranking]
+    H --> I{Relevance gate}
+    I -->|Clearly irrelevant| J[Abstain]
+    I -->|Potentially relevant| K[Build cited context]
+    K --> L[Groq LLM]
+    L --> M[Citation and groundedness checks]
+    M --> N[Answer with citations]
+    M --> O[Candidate correction / safeguard]
+    O --> N
+    P[FastAPI /ask] --> G
 ```
 
-### Current implementation behavior
+### Request flow
 
-- `MIN_RELEVANCE_SCORE = -5.0` (provisional threshold).
-- If all usable scores are at or below the threshold, the pipeline rejects evidence.
-- If no usable score metadata exists, current policy **fails open** and continues.
-- This gate is conservative relevance filtering; it is **not** a guarantee that evidence is sufficient or the generated answer is correct.
+1. The client sends a question to `POST /ask`.
+2. The retriever gathers candidate passages from the local corpus.
+3. A cross-encoder reranks the candidates.
+4. The relevance gate rejects clearly low-relevance evidence when score metadata is available.
+5. The model generates an answer from the selected context.
+6. Citation and groundedness checks run before the API returns the answer and retrieved passages.
 
-### Verified out-of-domain case
+### Important behavior and limitations
 
-A live `RAGEngine.answer()` integration check for:
+- The current relevance threshold is `-5.0` and is explicitly provisional. Reranker scores are model-specific; this threshold must be calibrated on a larger, labeled dataset before making reliability claims.
+- If reranker score metadata is unavailable, the current relevance gate fails open and continues. This is a known limitation.
+- A citation marker being syntactically valid does not prove that the cited passage entails the claim.
+- LLM-as-judge outputs are estimates, not ground truth. Human review is needed.
+- The project has been evaluated primarily against a small corpus and a limited question set. Do not interpret its metrics as broad benchmark performance.
 
-`What is the current population of Hyderabad in 2026?`
+## Technology
 
-returned:
-
-- `verification_status`: `insufficient_relevance`
-- decision: `reject`
-- reason: `all_retrieved_evidence_low_relevance`
-- maximum reranker score: `-11.193094253540039`
-- threshold: `-5.0`
-
-The pipeline returned its insufficient-evidence response before generation. This is a verified test case, not a guarantee every out-of-domain question will be rejected.
-
----
-
-## 🧱 Technology Stack
-
-| Layer | Technology |
+| Area | Technology |
 |---|---|
 | Language | Python |
-| Retrieval | Project HybridRetriever |
-| Vector search | FAISS |
+| API | FastAPI, Uvicorn |
+| PDF ingestion | pypdf |
 | Embeddings | Sentence Transformers |
-| Reranking | Cross-encoder reranker |
-| LLM provider | Groq API |
-| Default model | `llama-3.3-70b-versatile` (overridable with `GROQ_MODEL`) |
-| Configuration | `.env` |
-| Evaluation | Recall@5, MRR, custom evaluation scripts |
+| Vector index | FAISS |
+| Numerical processing | NumPy |
+| Retrieval | Project hybrid retriever |
+| Reranking | Cross-encoder |
+| Generation | Groq API |
+| Evaluation | Custom retrieval metrics and LLM-as-judge scripts |
 
----
-
-## 📊 Evaluation Snapshot
-
-### Previously recorded retrieval metrics
-
-| Metric | Result |
-|---|---:|
-| Mean Recall@5 | **0.833** |
-| MRR | **0.750** |
-
-These results came from an earlier evaluation run; they are not a fresh benchmark run created for this README.
-
-### Chunking experiment
-
-| Configuration | Chunk size | Overlap | Approx. chunk count |
-|---|---:|---:|---:|
-| Baseline | 1200 | 200 | 44 |
-| Experiment A | 800 | 120 | 65 |
-| Experiment B | 500 | 75 | 103 |
-
-Qualitative inspection across five queries found strong direct evidence for architecture and multi-head attention across configurations, with more mixed/noisy results for positional encoding and dropout.
-
-**Interpretation:** `800/120` is a plausible compromise, but no quantitative graded relevance result establishes it as the winner. Human relevance grades were not recovered; therefore Precision@5, graded NDCG, or a definitive superiority claim is intentionally not reported.
-
----
-
-## 🧪 Reliability & Test Evidence
-
-Verified in the development environment:
-
-- Relevance-gate unit tests: **5/5 passed**
-  - Relevant evidence continues.
-  - Irrelevant evidence is rejected.
-  - Borderline score continues.
-  - Empty chunks fall back safely.
-  - Missing scores fall back safely.
-- Candidate-selection helper tests passed:
-  - Better correction selected.
-  - Worse correction rejected.
-  - Tie preserves original.
-- Label-smoothing/perplexity polarity regression fixture passed.
-- Out-of-domain Hyderabad query rejected through the real `RAGEngine.answer()` pipeline.
-
-> **Test scope:** the reported `unittest discover` output ran five unittest cases. It should not be represented as a complete suite for every project module.
-
----
-
-## 📁 Project Structure
+## Repository layout
 
 ```text
 EvidencePilot/
 ├── backend/
 │   ├── app/
-│   │   ├── retrieval/
-│   │   │   ├── hybrid_search.py
-│   │   │   └── reranker.py
+│   │   ├── core/
+│   │   ├── evaluation/
 │   │   ├── generation/
-│   │   │   ├── answer.py
-│   │   │   ├── candidate_selection.py
-│   │   │   └── polarity_guard.py
-│   │   └── evaluation/
-│   │       └── evaluate_answers.py
+│   │   ├── ingestion/
+│   │   ├── retrieval/
+│   │   └── main.py
 │   ├── data/
-│   │   └── processed/
-│   │       └── chunk_experiments/
-│   │           └── chunk_relevance_evaluation.md
+│   │   ├── evaluation/
+│   │   ├── processed/
+│   │   └── uploads/
 │   ├── tests/
 │   └── diagnostic_relevance.py
-├── .env                 # local secrets; never commit
+├── data/
+│   └── answer_quality_eval.json
+├── requirements.txt
 └── README.md
 ```
 
-*This is an illustrative overview of known components; exact local filenames may vary.*
+Generated indexes and evaluation outputs are stored under `backend/data/`. The repository currently includes some generated artifacts to support reproducibility; these are not source code.
 
----
+## Setup (Windows PowerShell)
 
-## ⚙️ Setup
-
-### 1. Clone
-
-```bash
-git clone <YOUR_REPOSITORY_URL>
-cd EvidencePilot/backend
-```
-
-### 2. Create and activate a virtual environment
-
-**Windows PowerShell**
+### 1. Clone and create a virtual environment
 
 ```powershell
+git clone https://github.com/Harshith-pabbi/EvidencePilot.git
+cd EvidencePilot
+
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Install dependencies
+### 2. Install dependencies
 
-If the repository contains a dependency file:
+Run this command from the repository root (the folder containing `requirements.txt`):
 
 ```powershell
-pip install -r requirements.txt
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-If it doesn't, install dependencies from the project's actual setup documentation; don't assume a requirements file exists.
+The dependency list includes the Groq SDK required by the current implementation. Model and package availability can change; if installation fails, check the package's supported Python version and the error before changing pinned dependencies.
 
-### 4. Configure environment variables
+### 3. Configure the API key
 
-Create a project-root `.env`:
+Copy the example environment file and add your own Groq key:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set `GROQ_API_KEY` in `.env`. Keep this file private and never commit a real key.
 
 ```env
 GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=llama-3.3-70b-versatile
 ```
 
-Keep `.env` out of Git. Never publish API keys.
+### 4. Add a PDF and build the local index
 
-### 5. Prepare the document index
+Place a PDF you are permitted to process in `backend/data/uploads/`. Then:
 
-Run the project's document ingestion, chunking, embedding, and index-building scripts (the exact scripts present in your repository). The RAG engine expects its configured vector index and corpus to exist.
+```powershell
+cd backend
+python -m app.ingestion.run
+python -m app.retrieval.vector_store
+```
 
-### 6. Run the backend
+The ingestion script processes the first PDF found in `backend/data/uploads/`, writes chunks to `backend/data/processed/chunks.json`, and the vector-store module builds the FAISS index and metadata files.
 
-The previously tested development command was:
+The repository contains an example research-paper PDF and generated index artifacts, but rebuilding the index is the reproducible path for a new document.
+
+### 5. Start the API
+
+Remain in the `backend` directory:
 
 ```powershell
 python -m uvicorn app.main:app --reload
 ```
 
----
+- API root: http://127.0.0.1:8000/
+- Health check: http://127.0.0.1:8000/health
+- Interactive API docs: http://127.0.0.1:8000/docs
 
-## 🔬 Reproducing Checks
+### 6. Ask a question
 
-From `backend/` with the virtual environment activated:
-
-```powershell
-python -m unittest discover -s tests -v
-```
-
-Retrieval diagnostic:
+Use Swagger UI at `/docs`, or send a request:
 
 ```powershell
-python diagnostic_relevance.py
+$body = @{ question = "What is the purpose of multi-head attention?" } | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/ask" -Method Post -ContentType "application/json" -Body $body
 ```
 
-Out-of-domain relevance-gate integration check:
+The response includes the generated answer, citations, and retrieved chunks.
+
+## Evaluation and tests
+
+Run commands from `backend/` with the virtual environment active.
+
+### Retrieval metrics
 
 ```powershell
-python -c "from app.generation.answer import RAGEngine; e=RAGEngine(); r=e.answer('What is the current population of Hyderabad in 2026?'); print(r.get('verification_status')); print(r.get('relevance')); assert r.get('verification_status')=='insufficient_relevance'"
+python -m app.evaluation.evaluate_metrics
 ```
 
----
+This script reports Recall@5, Hit Rate@5, MRR, nDCG@5, and retrieval latency for answerable questions in `backend/tests/evaluation_dataset.json`. Unanswerable examples are excluded from retrieval ranking metrics.
 
-## ⚠️ Limitations & Next Improvements
+### Answer-quality evaluation
 
-- Recalibrate provisional `-5.0` relevance threshold on a larger labeled dataset.
-- Decide whether missing score metadata should fail open or fail closed; current behavior fails open.
-- Complete human relevance judgments and compare chunk configurations quantitatively.
-- Expand evaluation beyond five retrieval queries and report variance/confidence where appropriate.
-- Add broader end-to-end tests for citation validity, groundedness, and out-of-domain behavior.
-- Add request logging, latency/cost tracking, and observability for service deployment.
-- Document exact ingestion/index-build commands and a dependency lockfile.
+```powershell
+python -m app.evaluation.evaluate_answers
+```
 
----
+This calls the Groq API for generation and LLM-as-judge evaluation. It can incur API usage, is subject to provider rate limits, and writes checkpointed results under `backend/data/evaluation/`.
 
-## 🎯 Why EvidencePilot?
+### Focused relevance-gate tests
 
-Many RAG demos stop at “retrieve chunks and ask an LLM.” EvidencePilot explores a reliability-oriented pipeline:
+```powershell
+python -m unittest tests.test_relevance_gate -v
+```
 
-- Retrieval quality is measured.
-- Evidence is reranked.
-- Low-relevance retrieval can trigger abstention.
-- Citations and generated claims are checked.
-- Candidate corrections are selected with safeguards.
-- Chunking choices are treated as experiments, not assumptions.
+The committed relevance-gate unit tests cover relevant evidence, clearly irrelevant evidence, a borderline score, missing score metadata, and empty retrieval results.
 
----
+Other scripts under `backend/tests/` and `backend/app/evaluation/` are experiments, diagnostics, or integration checks; they should not all be interpreted as a single fully automated test suite.
 
-## 👤 Author
+## Recorded evaluation snapshot
+
+A previously recorded retrieval run reported:
+
+| Metric | Recorded result |
+|---|---:|
+| Mean Recall@5 | 0.833 |
+| MRR | 0.750 |
+
+These are historical results from the project's earlier evaluation run, not a fresh benchmark reproduced by this README. The evaluation corpus is small, so these figures should be presented with that qualification.
+
+## Screenshots and demo
+
+The repository currently exposes a FastAPI API and Swagger UI. It does not contain a committed React frontend or product dashboard. Add screenshots of the actual running Swagger/API workflow here when available; do not use mockups as evidence of implemented functionality.
+
+## Known limitations and next steps
+
+- Calibrate the relevance threshold using a larger, manually labeled dataset.
+- Reconsider fail-open behavior when reranker scores are missing.
+- Expand answerable and unanswerable evaluation cases across multiple documents and domains.
+- Validate citation entailment, not only citation syntax and index range.
+- Compare retrieval and reranking strategies with consistent datasets and reported baselines.
+- Add CI, dependency reproducibility, structured logging, latency/cost tracking, and deployment hardening.
+- Add a user-facing frontend only when it is implemented and tested.
+
+## Author
 
 **Harshith Pabbi**  
-Aspiring AI Engineer | RAG • LLM Applications • Retrieval Evaluation • AI Reliability
+Aspiring AI Engineer | RAG Systems | LLM Applications | Retrieval Evaluation
 
----
+- GitHub: https://github.com/Harshith-pabbi
+- Repository: https://github.com/Harshith-pabbi/EvidencePilot
 
-## 📌 Project Status
-
-**Core RAG and relevance-abstention pipeline implemented and tested.**  
-Evaluation and documentation are in progress; quantitative chunk-size selection and broader production validation remain open.
+**Project status:** Working RAG/API prototype with retrieval evaluation and experimental answer safeguards. Broader validation and production hardening remain ongoing.
