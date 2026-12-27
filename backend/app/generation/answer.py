@@ -1,12 +1,13 @@
-﻿
+
 import json
+import math
 import os
 import re
-from pathlib import Path
 
 from dotenv import load_dotenv
 from groq import Groq
 
+from app.core.config import DEFAULT_GROQ_MODEL, PROJECT_ROOT, get_min_relevance_score
 from app.retrieval.hybrid_search import HybridRetriever
 from app.retrieval.reranker import CrossEncoderReranker
 from app.generation.candidate_selection import select_candidate
@@ -16,18 +17,17 @@ from app.generation.polarity_guard import detect_label_smoothing_perplexity_conf
 # Re-evaluate groundedness against the final rewritten answer.
 
 # Preserve deterministic safeguard metadata after re-evaluation.
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(PROJECT_ROOT / ".env")
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 GROQ_MODEL = os.getenv(
     "GROQ_MODEL",
-    "llama-3.3-70b-versatile"
+    DEFAULT_GROQ_MODEL
 )
 
 # Provisional rejection threshold calibrated on a small initial sample.
-# Recalibrate using a labeled evaluation set before production use.
-MIN_RELEVANCE_SCORE = -5.0
+# Overridable via MIN_RELEVANCE_SCORE env var; recalibrate on a larger labeled set.
+MIN_RELEVANCE_SCORE = get_min_relevance_score()
 
 
 def validate_citations(answer: str, citation_count: int):
@@ -292,49 +292,144 @@ Evidence:
 
     def _evidence_relevance(self, retrieved_chunks):
         """
-        Reject only clearly irrelevant retrieved evidence.
+        Fail-closed relevance gate for retrieved evidence.
 
-        This is a conservative relevance filter, not a guarantee that
-        the evidence is sufficient to answer the user's question.
+        Rejects empty results, missing/invalid/non-finite reranker scores,
+        and batches where no valid score exceeds MIN_RELEVANCE_SCORE.
+        Marks mixed batches (some valid scores above threshold and some
+        below threshold, missing, or invalid) as partial evidence.
         """
-        scores = [
-            float(chunk["reranker_score"])
-            for chunk in retrieved_chunks
-            if isinstance(chunk.get("reranker_score"), (int, float))
-        ]
-
-        # Fail open when score metadata is unavailable.
-        if not scores:
+        if not retrieved_chunks:
             return {
-                "decision": "continue",
-                "reason": "reranker_scores_unavailable",
+                "decision": "reject",
+                "reason": "no_retrieved_chunks",
                 "max_score": None,
+                "threshold": MIN_RELEVANCE_SCORE,
+                "partial_evidence": False,
+                "total_chunk_count": 0,
+                "valid_score_count": 0,
+                "relevant_chunk_count": 0,
+                "missing_score_count": 0,
+                "invalid_score_count": 0,
             }
 
-        max_score = max(scores)
+        valid_scores = []
+        missing_score_count = 0
+        invalid_score_count = 0
+
+        for chunk in retrieved_chunks:
+            if not isinstance(chunk, dict) or "reranker_score" not in chunk:
+                missing_score_count += 1
+                continue
+
+            raw_score = chunk.get("reranker_score")
+
+            if raw_score is None:
+                missing_score_count += 1
+                continue
+
+            if isinstance(raw_score, bool) or not isinstance(
+                raw_score, (int, float)
+            ):
+                invalid_score_count += 1
+                continue
+
+            score = float(raw_score)
+            if not math.isfinite(score):
+                invalid_score_count += 1
+                continue
+
+            valid_scores.append(score)
+
+        total_chunk_count = len(retrieved_chunks)
+        base_metadata = {
+            "threshold": MIN_RELEVANCE_SCORE,
+            "total_chunk_count": total_chunk_count,
+            "valid_score_count": len(valid_scores),
+            "relevant_chunk_count": 0,
+            "missing_score_count": missing_score_count,
+            "invalid_score_count": invalid_score_count,
+            "partial_evidence": False,
+        }
+
+        if not valid_scores:
+            reason = (
+                "invalid_reranker_scores"
+                if invalid_score_count > 0
+                else "reranker_scores_unavailable"
+            )
+            return {
+                "decision": "reject",
+                "reason": reason,
+                "max_score": None,
+                **base_metadata,
+            }
+
+        max_score = max(valid_scores)
+        relevant_chunk_count = sum(
+            score > MIN_RELEVANCE_SCORE for score in valid_scores
+        )
+        base_metadata["relevant_chunk_count"] = relevant_chunk_count
 
         if max_score <= MIN_RELEVANCE_SCORE:
             return {
                 "decision": "reject",
                 "reason": "all_retrieved_evidence_low_relevance",
                 "max_score": max_score,
+                **base_metadata,
             }
+
+        partial_evidence = relevant_chunk_count < total_chunk_count
+        base_metadata["partial_evidence"] = partial_evidence
 
         return {
             "decision": "continue",
-            "reason": "potentially_relevant_evidence",
+            "reason": (
+                "partial_relevant_evidence"
+                if partial_evidence
+                else "potentially_relevant_evidence"
+            ),
             "max_score": max_score,
+            **base_metadata,
         }
 
     def answer(self, question: str):
 
-        retrieved_chunks = self.retrieve(
-            question,
-            top_k=5,
-            candidate_k=15
-        )
+        try:
+            retrieved_chunks = self.retrieve(
+                question,
+                top_k=5,
+                candidate_k=15
+            )
+        except Exception as exc:
+            print(f"[EvidencePilot] Retrieval failed: {exc}")
+            return {
+                "answer": (
+                    "I could not retrieve evidence from the indexed "
+                    "documents due to a retrieval error. Please try again."
+                ),
+                "citations": [],
+                "citation_validation": validate_citations("", 0),
+                "groundedness": None,
+                "verification_status": "retrieval_failure",
+                "regeneration_attempts": 0,
+                "retrieved_chunks": [],
+                "relevance": {
+                    "decision": "reject",
+                    "reason": "retrieval_failure",
+                    "max_score": None,
+                    "threshold": MIN_RELEVANCE_SCORE,
+                    "partial_evidence": False,
+                    "total_chunk_count": 0,
+                    "valid_score_count": 0,
+                    "relevant_chunk_count": 0,
+                    "missing_score_count": 0,
+                    "invalid_score_count": 0,
+                },
+            }
 
         if not retrieved_chunks:
+            relevance = self._evidence_relevance([])
             return {
                 "answer": (
                     "I could not find relevant evidence "
@@ -346,20 +441,40 @@ Evidence:
                 "verification_status": "no_evidence",
                 "regeneration_attempts": 0,
                 "retrieved_chunks": [],
+                "relevance": relevance,
             }
 
         relevance = self._evidence_relevance(retrieved_chunks)
 
         if relevance["decision"] == "reject":
-            return {
-                "answer": (
+            if relevance.get("reason") in (
+                "reranker_scores_unavailable",
+                "invalid_reranker_scores",
+            ):
+                status = "invalid_relevance_scores"
+                message = (
+                    "I could not reliably verify the relevance of the "
+                    "retrieved documents, so I cannot answer this question."
+                )
+            elif relevance.get("reason") == "no_retrieved_chunks":
+                status = "no_evidence"
+                message = (
+                    "I could not find relevant evidence "
+                    "in the indexed documents."
+                )
+            else:
+                status = "insufficient_relevance"
+                message = (
                     "I could not find sufficiently relevant evidence "
                     "in the indexed documents to answer this question."
-                ),
+                )
+
+            return {
+                "answer": message,
                 "citations": [],
                 "citation_validation": validate_citations("", 0),
                 "groundedness": None,
-                "verification_status": "insufficient_relevance",
+                "verification_status": status,
                 "regeneration_attempts": 0,
                 "retrieved_chunks": retrieved_chunks,
                 "relevance": relevance,
@@ -408,6 +523,15 @@ Evidence:
             context_parts.append(f"{label}\n{text}")
 
         context = "\n\n".join(context_parts)
+
+        if relevance.get("partial_evidence"):
+            context = (
+                "[Evidence note: Only part of the retrieved evidence "
+                "exceeded the relevance threshold. Rely only on directly "
+                "supported passages, clearly state any limitations, and do "
+                "not make unsupported claims.]\n\n"
+                + context
+            )
 
         # First answer generation.
         generated_answer = self._generate(

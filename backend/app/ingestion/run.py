@@ -6,8 +6,9 @@ from app.ingestion.parser import extract_pdf
 from app.ingestion.chunker import chunk_text
 
 
-UPLOAD_DIR = Path("data/uploads")
-OUTPUT_DIR = Path("data/processed")
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+UPLOAD_DIR = BACKEND_DIR / "data" / "uploads"
+OUTPUT_DIR = BACKEND_DIR / "data" / "processed"
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 

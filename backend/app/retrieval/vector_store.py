@@ -9,7 +9,8 @@ from sentence_transformers import SentenceTransformer
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
-DATA_DIR = Path("data/processed")
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DATA_DIR = BACKEND_DIR / "data" / "processed"
 CHUNKS_FILE = DATA_DIR / "chunks.json"
 INDEX_FILE = DATA_DIR / "faiss.index"
 METADATA_FILE = DATA_DIR / "metadata.json"
