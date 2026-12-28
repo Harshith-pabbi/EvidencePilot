@@ -237,3 +237,138 @@ export async function askQuestion(
 
   return normalizeAskResponse(payload);
 }
+
+export async function listDocuments({
+  baseUrl = API_BASE_URL,
+  timeoutMs = 15000,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchImpl(`${resolveApiBaseUrl(baseUrl)}/documents`, {
+      method: "GET",
+      signal: controller.signal,
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new ApiError(
+        extractErrorDetail(payload) ||
+          `Failed to load documents (HTTP ${response.status}).`,
+        { code: `HTTP_${response.status}`, status: response.status }
+      );
+    }
+    return Array.isArray(payload?.documents) ? payload.documents : [];
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if (err && err.name === "AbortError") {
+      throw new ApiError("Timed out loading indexed documents.", {
+        code: "TIMEOUT",
+      });
+    }
+    throw new ApiError(
+      "Unable to reach the EvidencePilot backend. Make sure the API server is running.",
+      { code: "NETWORK" }
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function uploadDocument(
+  file,
+  {
+    baseUrl = API_BASE_URL,
+    timeoutMs = 120000,
+    fetchImpl = globalThis.fetch,
+  } = {}
+) {
+  if (!file) {
+    throw new ApiError("Please select a PDF file to upload.", {
+      code: "VALIDATION",
+    });
+  }
+  const name = typeof file.name === "string" ? file.name.toLowerCase() : "";
+  if (!name.endsWith(".pdf")) {
+    throw new ApiError("Only PDF (.pdf) files are supported.", {
+      code: "VALIDATION",
+    });
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchImpl(
+      `${resolveApiBaseUrl(baseUrl)}/documents/upload`,
+      {
+        method: "POST",
+        body: formData,
+        signal: controller.signal,
+      }
+    );
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new ApiError(
+        extractErrorDetail(payload) ||
+          `Upload failed (HTTP ${response.status}).`,
+        { code: `HTTP_${response.status}`, status: response.status }
+      );
+    }
+    return payload;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if (err && err.name === "AbortError") {
+      throw new ApiError("Document upload timed out. Please try again.", {
+        code: "TIMEOUT",
+      });
+    }
+    throw new ApiError("Unable to upload document right now.", {
+      code: "NETWORK",
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function deleteDocument(
+  documentId,
+  {
+    baseUrl = API_BASE_URL,
+    timeoutMs = 30000,
+    fetchImpl = globalThis.fetch,
+  } = {}
+) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchImpl(
+      `${resolveApiBaseUrl(baseUrl)}/documents/${encodeURIComponent(documentId)}`,
+      {
+        method: "DELETE",
+        signal: controller.signal,
+      }
+    );
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new ApiError(
+        extractErrorDetail(payload) ||
+          `Delete failed (HTTP ${response.status}).`,
+        { code: `HTTP_${response.status}`, status: response.status }
+      );
+    }
+    return payload;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if (err && err.name === "AbortError") {
+      throw new ApiError("Document deletion timed out.", { code: "TIMEOUT" });
+    }
+    throw new ApiError("Unable to delete document right now.", {
+      code: "NETWORK",
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}

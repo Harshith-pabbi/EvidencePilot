@@ -1,0 +1,32 @@
+# Render Blueprint for EvidencePilot Backend
+# Connect this repository in the Render Dashboard and supply secret env vars.
+services:
+  - type: web
+    name: evidencepilot-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: standard # >= 2 GB RAM recommended for PyTorch + Sentence Transformers + Cross-Encoder
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: evidencepilot-data
+      mountPath: /app/backend/data
+      sizeGB: 5
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false # Set securely in Render Dashboard
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GROQ_TIMEOUT_SECONDS
+        value: "30"
+      - key: GROQ_MAX_RETRIES
+        value: "1"
+      - key: GROQ_MAX_RETRY_WAIT_SECONDS
+        value: "8"
+      - key: MIN_RELEVANCE_SCORE
+        value: "-5.0"
+      - key: MAX_UPLOAD_MB
+        value: "20"
+      - key: CORS_ORIGINS
+        sync: false # Set to your deployed Vercel frontend URL, e.g. https://evidencepilot.vercel.app

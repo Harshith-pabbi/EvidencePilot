@@ -95,3 +95,27 @@ test("falls back strictly to in-range referenced_sources for legacy payloads", (
   );
   assert.equal(view.unusedCount, 3);
 });
+
+test("exposes ignored bibliography references without flagging invalid", () => {
+  const view = deriveCitationView({
+    citations: fiveRetrieved,
+    cited_sources: [fiveRetrieved[0]],
+    retrieved_chunks: fiveRetrieved,
+    citation_validation: {
+      valid: true,
+      referenced_sources: [1],
+      valid_sources: [1],
+      invalid_sources: [],
+      bibliography_references: [36, 42],
+      unused_sources: [2, 3, 4, 5],
+      has_citations: true,
+    },
+  });
+
+  assert.deepEqual(view.invalidSources, []);
+  assert.deepEqual(view.bibliographyReferences, [36, 42]);
+  assert.deepEqual(
+    view.citedSources.map((c) => c.source_index),
+    [1]
+  );
+});

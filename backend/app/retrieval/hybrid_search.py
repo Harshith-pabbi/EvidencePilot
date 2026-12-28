@@ -1,5 +1,6 @@
 
 import re
+import threading
 
 from rank_bm25 import BM25Okapi
 from app.retrieval.vector_store import VectorStore
@@ -12,17 +13,20 @@ def tokenize(text: str) -> list[str]:
 class HybridRetriever:
 
     def __init__(self):
+        self._lock = threading.RLock()
         self.vector_store = VectorStore()
         self.vector_store.load_index()
+        self.set_corpus(self.vector_store.metadata)
 
-        self.documents = self.vector_store.metadata
-
-        tokenized_corpus = [
-            tokenize(doc.get("text", ""))
-            for doc in self.documents
-        ]
-
-        self.bm25 = BM25Okapi(tokenized_corpus)
+    def set_corpus(self, documents: list[dict]) -> None:
+        """Atomically refresh the in-memory corpus and BM25 index."""
+        with self._lock:
+            self.documents = list(documents)
+            tokenized_corpus = [
+                tokenize(doc.get("text", ""))
+                for doc in self.documents
+            ]
+            self.bm25 = BM25Okapi(tokenized_corpus) if tokenized_corpus else None
 
     def search(
         self,
@@ -35,25 +39,29 @@ class HybridRetriever:
         if not query.strip():
             raise ValueError("Query cannot be empty")
 
-        candidate_k = min(candidate_k, len(self.documents))
+        with self._lock:
+            if not self.documents or self.bm25 is None:
+                return []
 
-        dense_results = self.vector_store.search(
-            query=query,
-            top_k=candidate_k
-        )
+            candidate_k = min(candidate_k, len(self.documents))
 
-        bm25_scores = self.bm25.get_scores(tokenize(query))
+            dense_results = self.vector_store.search(
+                query=query,
+                top_k=candidate_k
+            )
 
-        bm25_indices = sorted(
-            range(len(bm25_scores)),
-            key=lambda idx: bm25_scores[idx],
-            reverse=True
-        )[:candidate_k]
+            bm25_scores = self.bm25.get_scores(tokenize(query))
 
-        bm25_results = [
-            self.documents[idx].copy()
-            for idx in bm25_indices
-        ]
+            bm25_indices = sorted(
+                range(len(bm25_scores)),
+                key=lambda idx: bm25_scores[idx],
+                reverse=True
+            )[:candidate_k]
+
+            bm25_results = [
+                self.documents[idx].copy()
+                for idx in bm25_indices
+            ]
 
         fused_scores = {}
         result_map = {}

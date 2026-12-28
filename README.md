@@ -9,12 +9,12 @@ EvidencePilot is a full-stack Retrieval-Augmented Generation (RAG) application t
 
 ## Features
 
-- **PDF Ingestion & Chunking** — Extracts text page-by-page (`pypdf`), splits into overlapping sentence-aware chunks, and preserves source/page/chunk metadata.
-- **Hybrid Retrieval** — Combines dense vector search (`FAISS` + `sentence-transformers/all-MiniLM-L6-v2`) with sparse keyword search (`BM25Okapi`) via Reciprocal Rank Fusion (RRF).
+- **PDF Ingestion & Document Management API** — Extracts text page-by-page (`pypdf`), splits into overlapping sentence-aware chunks, and supports both CLI ingestion and thread-safe HTTP PDF management (`POST /documents/upload`, `GET /documents`, `GET /documents/{document_id}`, `DELETE /documents/{document_id}`) with MIME/magic-byte validation, SHA-256 duplicate detection, path traversal protection, and atomic FAISS/BM25 index updates.
+- **Hybrid Retrieval** — Combines dense vector search (`FAISS` + `sentence-transformers/all-MiniLM-L6-v2`) with sparse keyword search (`BM25Okapi`) via Reciprocal Rank Fusion (RRF), synchronized via `RLock` for safe concurrent reads/writes.
 - **Cross-Encoder Reranking** — Reranks candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2` while preserving top hybrid candidates.
 - **Fail-Closed Relevance Gate** — Rejects empty retrieval results, missing/non-finite/non-numeric/boolean reranker scores, and batches whose maximum score is `<= MIN_RELEVANCE_SCORE` (default `-5.0`). Marks mixed relevant/irrelevant batches as `partial_evidence` and instructs the generator to state limitations.
 - **Controlled Retrieval Error Handling** — Returns a safe `retrieval_failure` abstention payload if retrieval or reranking raises an exception.
-- **Grounded Generation & Verification** — Uses Groq LLM generation (explicit timeout + bounded retries) with inline citation validation (`[Source N]` and compact `[N]` forms), LLM-based claim groundedness evaluation, at most one corrective regeneration selected by `candidate_selection`, and a narrow deterministic safeguard for a known label-smoothing/perplexity polarity reversal.
+- **Grounded Generation & Verification** — Uses Groq LLM generation with explicit timeout, `Retry-After`-aware bounded exponential backoff with jitter (zero retries on auth errors), inline citation validation (`[Source N]` and compact `[N]` forms) that distinguishes paper bibliography references (`[36]`, `References [36] and [42]`) from EvidencePilot source IDs, LLM-based claim groundedness evaluation, at most one corrective regeneration selected by `candidate_selection`, and a narrow deterministic safeguard for a known label-smoothing/perplexity polarity reversal.
 - **Structured Verification API** — FastAPI `/ask` endpoint exposes answer, `cited_sources`, backward-compatible `citations` (with `cited` flags), sanitized `retrieved_chunks`, `citation_validation` (`valid_sources`, `invalid_sources`, `unused_sources`), `groundedness`, `verification_status`, `regeneration_attempts`, and `relevance`. Maps Groq provider errors cleanly to HTTP `429`/`502`/`503`/`504` without exposing secrets.
 - **Connected React Frontend** — Vite + React interface displays answers, verification status badges, groundedness summaries, relevance scores, **`Cited Sources`** distinctly from **`Retrieved evidence`** (with `Cited` / `Not cited` passage tags), loading/error states, retry/clear controls, and duplicate-submit protection.
 
@@ -320,6 +320,8 @@ Latest verified results:
 - `test_citations.py`: **12/12 passed**
 - `test_relevance_gate.py`: **14/14 passed**
 - `test_api.py`: **10/10 passed**
+- `test_documents.py`: **4/4 passed** (valid upload, duplicate 409, delete, last-doc protection, invalid extension/signature/empty/corrupt/oversized 413, concurrent uploads)
+- `test_bibliography_and_backoff.py`: **10/10 passed** (bibliography ref disambiguation, `Retry-After`, long-delay fail-fast, jitter backoff, auth zero-retry)
 - Offline polarity integration, candidate selection, polarity guard, and Q19 fixture: **all passed**
 
 ### Frontend
@@ -332,7 +334,7 @@ npm run build
 ```
 
 Latest verified results:
-- `client.test.js` + `citations.test.js`: **10/10 passed**
+- `client.test.js` + `citations.test.js`: **11/11 passed**
 - `npm run lint`: **0 errors, 0 warnings**
 - `npm audit --omit=dev`: **0 vulnerabilities**
 - `npm run build`: **succeeded** (`dist/`, `"Cited Sources"` confirmed in bundle)
@@ -371,7 +373,26 @@ Run via `backend/tests/evaluate_expanded.py` (40 in-domain queries across `direc
 | `multi_part` | 2 | 1.0000 | 0.2000 | 0.7500 | 0.8155 |
 | `multi_passage` | 5 | 0.8933 | 0.6000 | 1.0000 | 0.8933 |
 
-Note: All 40 answerable queries are grounded in the single indexed Transformer paper (`1706.03762v7.pdf`, 44 chunks). Expand to multi-document corpora with independent human judgments before treating these scores as general production benchmarks.
+### 70-Query Multi-Document Evaluation (`backend/tests/evaluate_multidoc.py`)
+
+Isolated in-memory index combining the real `1706.03762v7.pdf` (44 chunks) with two original evaluation reference guides (`rag_reliability_guide.md`, `vector_indexing_notes.md`, 4 chunks each; total 52 chunks, 55 answerable + 15 out-of-domain; does not modify `backend/data/processed/`):
+
+| Metric | 50-Query Single PDF | **70-Query Multi-Doc (3 docs)** |
+|---|---:|---:|
+| Mean Recall@5 | 0.8992 | **0.9176** |
+| Mean Precision@5 | 0.3250 | **0.3055** |
+| MRR | 0.8821 | **0.9052** |
+| Mean nDCG@5 | 0.8543 | **0.8794** |
+| In-domain gate pass rate | 1.000 (40/40) | **1.000 (55/55)** |
+| Out-of-domain abstention rate | 1.000 (10/10) | **1.000 (15/15)** |
+| Cross-document Recall@5 / MRR (4q) | — | **1.000 / 1.000** (`nDCG@5: 0.9492`) |
+
+Note: The two supplementary reference guides are concise original documents authored for reproducible multi-document evaluation, not third-party peer-reviewed papers.
+
+### Deployment Blueprint (`render.yaml`) & Manual Steps
+
+- **Render Backend:** Use `render.yaml` (Docker runtime, `backend/Dockerfile`, `/health` health check, persistent disk mounted at `/app/backend/data`, `>= 2 GB RAM` plan). Set `GROQ_API_KEY` and `CORS_ORIGINS` (your Vercel frontend URL) in the Render dashboard.
+- **Vercel Frontend:** Connect the GitHub repo, set Root Directory to `frontend`, Build Command `npm run build`, Output Directory `dist`, and environment variable `VITE_API_URL=https://<your-render-backend>.onrender.com`.
 
 ---
 
@@ -392,13 +413,11 @@ This repository is prepared for deployment (not yet deployed to a live cloud URL
 
 ## Known Limitations
 
-- **Document upload API is not implemented:** PDF ingestion and FAISS indexing run via offline CLI (`app.ingestion.run` and `app.retrieval.vector_store`).
-- **Single-document corpus:** The indexed corpus and 50-query evaluation set currently use only `1706.03762v7.pdf` (44 chunks); multi-document evaluation with independent human relevance judgments is still needed.
+- **Evaluation corpus scope:** The 70-query multi-document evaluation combines 1 real peer-reviewed PDF (`1706.03762v7.pdf`, 44 chunks) with 2 concise original evaluation reference guides (8 chunks total). Expanding to 3–5 full-length independent PDFs with 100+ human-graded queries remains a future benchmark step.
 - **Legacy dataset note:** In the historical `backend/tests/evaluation_dataset.json`, `Q19`'s `expected_answer` text reverses the paper's label-smoothing perplexity finding and points to `chunk_23` instead of `chunk_24`. The historical file is preserved untouched; use `backend/data/evaluation/expanded_eval_dataset.json` for updated retrieval evaluation.
-- **Bibliography numbers vs. citation markers:** If an answer quotes an in-text paper bibliography number (e.g., `[36]`), numeric citation parsing flags it as an out-of-range marker in `invalid_sources`.
 - **Container memory & storage:** Running PyTorch + Sentence Transformers + Cross-Encoder + FAISS requires **≥2 GB RAM** and persistent storage (or index rebuild) for `backend/data/processed/`.
 - **Optional test dependency:** `pytest` is not installed in the root `.venv`; backend tests run via stdlib `unittest`.
-- **Cloud deployment pending:** Deployment files (`backend/Dockerfile`, `.dockerignore`, `frontend/vercel.json`) are prepared, but neither frontend nor backend has been deployed to a live cloud URL yet.
+- **Cloud deployment pending:** Deployment files (`render.yaml`, `backend/Dockerfile`, `.dockerignore`, `frontend/vercel.json`) are ready, but Render/Vercel accounts and authorization are required to deploy live URLs.
 
 ---
 

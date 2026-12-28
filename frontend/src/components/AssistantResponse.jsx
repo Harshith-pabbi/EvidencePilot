@@ -84,6 +84,7 @@ export default function AssistantResponse({ data }) {
     citedSources,
     citedIndexSet,
     invalidSources,
+    bibliographyReferences,
     unusedCount,
     summaryText,
   } = deriveCitationView(data);
@@ -203,6 +204,13 @@ export default function AssistantResponse({ data }) {
               {unusedCount} additional retrieved{" "}
               {unusedCount === 1 ? "passage was" : "passages were"} not cited in
               this answer.
+            </p>
+          )}
+
+          {bibliographyReferences.length > 0 && (
+            <p className="empty-inline-note unused-note">
+              Paper bibliography references ignored:{" "}
+              {bibliographyReferences.map((idx) => `[${idx}]`).join(", ")}
             </p>
           )}
         </div>

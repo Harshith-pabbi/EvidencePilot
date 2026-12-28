@@ -2,7 +2,7 @@ import math
 from contextlib import asynccontextmanager
 from typing import Any, Optional
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from groq import (
     APIConnectionError,
@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.config import get_cors_origins
 from app.generation.answer import RAGEngine
+from app.ingestion.manager import DocumentError, DocumentManager
 
 
 PUBLIC_CHUNK_FIELDS = (
@@ -50,8 +51,10 @@ def _sanitize_chunk(chunk: Any) -> dict[str, Any]:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize the RAG engine once during application startup
-    app.state.rag_engine = RAGEngine()
+    # Initialize the RAG engine and document manager once during startup
+    engine = RAGEngine()
+    app.state.rag_engine = engine
+    app.state.document_manager = DocumentManager(engine.hybrid_retriever)
     print("EvidencePilot RAG engine initialized")
 
     yield
@@ -71,7 +74,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
     allow_credentials="*" not in cors_origins,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
 
@@ -105,6 +108,7 @@ class CitationValidation(BaseModel):
     valid_sources: list[int] = Field(default_factory=list)
     invalid_sources: list[int] = Field(default_factory=list)
     unused_sources: list[int] = Field(default_factory=list)
+    bibliography_references: list[int] = Field(default_factory=list)
     has_citations: bool
     model_config = ConfigDict(extra="ignore")
 
@@ -184,6 +188,69 @@ def health(http_request: Request):
     }
 
 
+def _get_document_manager(http_request: Request) -> DocumentManager:
+    manager = getattr(http_request.app.state, "document_manager", None)
+    if manager is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Document manager is not initialized.",
+        )
+    return manager
+
+
+@app.get("/documents")
+def list_documents(http_request: Request):
+    manager = _get_document_manager(http_request)
+    return {"documents": manager.list_documents()}
+
+
+@app.get("/documents/{document_id}")
+def get_document(document_id: str, http_request: Request):
+    manager = _get_document_manager(http_request)
+    doc = manager.get_document(document_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return doc
+
+
+@app.post("/documents/upload", status_code=201)
+async def upload_document(http_request: Request, file: UploadFile = File(...)):
+    manager = _get_document_manager(http_request)
+    try:
+        data = await file.read()
+        record = manager.upload_pdf(
+            filename=file.filename,
+            content_type=file.content_type,
+            data=data,
+        )
+        return record
+    except DocumentError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    except Exception as exc:
+        print(f"Document upload error: {type(exc).__name__}")
+        raise HTTPException(
+            status_code=500,
+            detail="Document upload failed. Check server logs.",
+        ) from exc
+    finally:
+        await file.close()
+
+
+@app.delete("/documents/{document_id}")
+def delete_document(document_id: str, http_request: Request):
+    manager = _get_document_manager(http_request)
+    try:
+        return manager.delete_document(document_id)
+    except DocumentError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    except Exception as exc:
+        print(f"Document delete error: {type(exc).__name__}")
+        raise HTTPException(
+            status_code=500,
+            detail="Document deletion failed. Check server logs.",
+        ) from exc
+
+
 @app.post("/ask", response_model=AskResponse)
 def ask_question(request: AskRequest, http_request: Request):
     engine = getattr(http_request.app.state, "rag_engine", None)
@@ -250,9 +317,16 @@ def ask_question(request: AskRequest, http_request: Request):
         ) from exc
     except RateLimitError as exc:
         print(f"LLM rate limit error: {type(exc).__name__}")
+        headers = {}
+        resp_headers = getattr(getattr(exc, "response", None), "headers", None)
+        if resp_headers:
+            retry_after = resp_headers.get("retry-after") or resp_headers.get("Retry-After")
+            if retry_after and str(retry_after).strip().replace(".", "", 1).isdigit():
+                headers["Retry-After"] = str(int(float(str(retry_after).strip())))
         raise HTTPException(
             status_code=429,
-            detail="LLM provider rate limit reached. Please try again shortly.",
+            detail="LLM provider rate limit reached. Please wait a few seconds and try again.",
+            headers=headers or None,
         ) from exc
     except APITimeoutError as exc:
         print(f"LLM timeout error: {type(exc).__name__}")

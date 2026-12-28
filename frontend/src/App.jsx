@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL, askQuestion, checkHealth } from "./api/client";
 import AssistantResponse from "./components/AssistantResponse";
+import DocumentManager from "./components/DocumentManager";
 import "./App.css";
 
 const SAMPLE_QUESTIONS = [
@@ -30,6 +31,7 @@ function createMessageId() {
 
 function App() {
   const [query, setQuery] = useState("");
+  const [activeTab, setActiveTab] = useState("chat"); // "chat" | "corpus"
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [validationError, setValidationError] = useState("");
@@ -209,12 +211,20 @@ function App() {
             <div className="workspace">
               <aside className="sidebar">
                 <div className="side-label">WORKSPACE</div>
-                <div className="side-item active">
+                <button
+                  type="button"
+                  className={`side-item side-button ${activeTab === "chat" ? "active" : ""}`}
+                  onClick={() => setActiveTab("chat")}
+                >
                   <Search size={17} /> Research Assistant
-                </div>
-                <div className="side-item">
+                </button>
+                <button
+                  type="button"
+                  className={`side-item side-button ${activeTab === "corpus" ? "active" : ""}`}
+                  onClick={() => setActiveTab("corpus")}
+                >
                   <FileText size={17} /> Indexed Corpus
-                </div>
+                </button>
                 <div className="side-item">
                   <Activity size={17} /> Grounding Checks
                 </div>
@@ -231,14 +241,19 @@ function App() {
               <div className="chat-area">
                 <div className="chat-heading">
                   <div>
-                    <h3>Research Assistant</h3>
+                    <h3>
+                      {activeTab === "chat"
+                        ? "Research Assistant"
+                        : "Indexed Corpus"}
+                    </h3>
                     <p>
-                      Ask questions against your indexed documents ({API_BASE_URL}
-                      ).
+                      {activeTab === "chat"
+                        ? `Ask questions against your indexed documents (${API_BASE_URL}).`
+                        : "Upload, inspect, or remove PDF documents in the search index."}
                     </p>
                   </div>
                   <div className="chat-heading-actions">
-                    {messages.length > 0 && (
+                    {activeTab === "chat" && messages.length > 0 && (
                       <button
                         type="button"
                         className="clear-button"
@@ -254,6 +269,10 @@ function App() {
                   </div>
                 </div>
 
+                {activeTab === "corpus" ? (
+                  <DocumentManager />
+                ) : (
+                  <>
                 <div className="chat-content" aria-live="polite">
                   {messages.length === 0 ? (
                     <div className="message-row assistant">
@@ -374,6 +393,8 @@ function App() {
                   Connected to FastAPI backend · Always verify critical claims
                   against the cited source passages
                 </p>
+                  </>
+                )}
               </div>
             </div>
           </div>

@@ -16,6 +16,12 @@ export function deriveCitationView(data) {
     ? validation.invalid_sources
     : [];
 
+  const bibliographyReferences = Array.isArray(
+    validation?.bibliography_references
+  )
+    ? validation.bibliography_references
+    : [];
+
   let citedSources = [];
   if (Array.isArray(data?.cited_sources) && data.cited_sources.length > 0) {
     citedSources = data.cited_sources;
@@ -76,6 +82,7 @@ export function deriveCitationView(data) {
     citedSources,
     citedIndexSet,
     invalidSources,
+    bibliographyReferences,
     unusedCount,
     retrievedCount,
     summaryText,

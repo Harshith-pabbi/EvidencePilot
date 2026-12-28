@@ -2,15 +2,18 @@
 import json
 import math
 import os
+import random
 import re
+import time
 
 from dotenv import load_dotenv
-from groq import Groq
+from groq import APIConnectionError, APITimeoutError, Groq, RateLimitError
 
 from app.core.config import (
-    DEFAULT_GROQ_MAX_RETRIES,
     DEFAULT_GROQ_MODEL,
     PROJECT_ROOT,
+    get_groq_max_retries,
+    get_groq_max_retry_wait_seconds,
     get_groq_timeout_seconds,
     get_min_relevance_score,
 )
@@ -43,37 +46,204 @@ _CITATION_GROUP_RE = re.compile(
     flags=re.IGNORECASE,
 )
 
+# Explicit bibliography context preceding a bare numeric bracket like "[36]".
+_BIB_CUE_BEFORE_RE = re.compile(
+    r"(?:\breferences?|\brefs?\.?|\bsee|\bcite[sd]?|\bet\s+al\.?"
+    r"|\bpaper|\bstudy|\bstudies|\bwork|\bworks|\bmodel|\bmodels"
+    r"|\bparser|\boptimizer|\bapproach|\bas\s+in|\bfrom|\bby)\s*$",
+    flags=re.IGNORECASE,
+)
+
+# Continuation like "References [36] and [42]" where the previous bracket was
+# itself a bibliography reference.
+_BIB_LIST_CONT_RE = re.compile(
+    r"\s*(?:and|&|,|;)\s*$",
+    flags=re.IGNORECASE,
+)
+
+_RETRYABLE_GROQ_ERRORS = (RateLimitError, APITimeoutError, APIConnectionError)
+
+
+def _extract_retry_after_seconds(exc: Exception) -> float | None:
+    response = getattr(exc, "response", None)
+    headers = getattr(response, "headers", None)
+    if not headers:
+        return None
+    raw = headers.get("retry-after") or headers.get("Retry-After")
+    if raw is None:
+        return None
+    try:
+        value = float(str(raw).strip())
+    except ValueError:
+        return None
+    return value if math.isfinite(value) and value >= 0 else None
+
+
+def call_with_bounded_backoff(
+    fn,
+    *,
+    max_retries: int | None = None,
+    max_wait_seconds: float | None = None,
+    base_delay: float = 0.75,
+    sleep_fn=time.sleep,
+    jitter_fn=random.uniform,
+):
+    """
+    Execute a Groq API call with bounded retries, Retry-After support,
+    and exponential backoff with jitter. Never retries AuthenticationError.
+    If Retry-After exceeds max_wait_seconds, fails fast immediately.
+    """
+    retries = get_groq_max_retries() if max_retries is None else max_retries
+    max_wait = (
+        get_groq_max_retry_wait_seconds()
+        if max_wait_seconds is None
+        else max_wait_seconds
+    )
+
+    for attempt in range(retries + 1):
+        try:
+            return fn()
+        except _RETRYABLE_GROQ_ERRORS as exc:
+            if attempt >= retries:
+                raise
+            retry_after = _extract_retry_after_seconds(exc)
+            if retry_after is not None:
+                if retry_after > max_wait:
+                    raise
+                delay = retry_after
+            else:
+                exp_delay = base_delay * (2 ** attempt)
+                delay = min(exp_delay + jitter_fn(0.0, 0.25), max_wait)
+            print(
+                f"[EvidencePilot] Retryable LLM error ({type(exc).__name__}); "
+                f"backing off {delay:.2f}s (attempt {attempt + 1}/{retries})"
+            )
+            sleep_fn(delay)
+
+
+def _is_bibliography_marker(
+    answer: str,
+    start: int,
+    number: int,
+    citation_count: int,
+    source_bib_numbers: set[int],
+    prev_bib_end: int | None = None,
+) -> bool:
+    """
+    Determine whether a bare numeric bracket marker (without 'Source') is an
+    ordinary paper bibliography reference rather than an EvidencePilot source ID.
+    """
+    if number < 1:
+        return False
+
+    prefix = answer[max(0, start - 60) : start]
+    is_bib_cue = bool(_BIB_CUE_BEFORE_RE.search(prefix))
+    is_bib_cont = (
+        prev_bib_end is not None
+        and start >= prev_bib_end
+        and bool(_BIB_LIST_CONT_RE.fullmatch(answer[prev_bib_end:start]))
+    )
+
+    if is_bib_cue or is_bib_cont:
+        if number > citation_count or number in source_bib_numbers:
+            return True
+
+    # If the number is out of EvidencePilot's range AND literally appears as a
+    # bracketed reference inside retrieved source passages (e.g. "[36]"), treat
+    # it as a bibliography citation from the source paper.
+    if number > citation_count and number in source_bib_numbers:
+        return True
+
+    return False
+
+
+def _collect_source_bibliography_numbers(
+    source_texts: list[str] | None,
+) -> set[int]:
+    if not source_texts:
+        return set()
+    found: set[int] = set()
+    for text in source_texts:
+        if not isinstance(text, str):
+            continue
+        for match in re.finditer(r"\[(\d+)\]", text):
+            found.add(int(match.group(1)))
+    return found
+
+
+def _parse_citation_markers(
+    answer: str,
+    citation_count: int = 0,
+    source_texts: list[str] | None = None,
+) -> tuple[list[int], list[int]]:
+    if not answer:
+        return [], []
+
+    source_bib_numbers = _collect_source_bibliography_numbers(source_texts)
+    referenced: set[int] = set()
+    bibliography_refs: set[int] = set()
+    prev_bib_end: int | None = None
+
+    for match in _CITATION_GROUP_RE.finditer(answer):
+        group_text = match.group(1)
+        has_source_prefix = bool(re.search(r"Source", group_text, flags=re.IGNORECASE))
+        nums = [int(num) for num in re.findall(r"\d+", group_text)]
+
+        if has_source_prefix:
+            referenced.update(nums)
+            prev_bib_end = None
+            continue
+
+        is_bib = any(
+            _is_bibliography_marker(
+                answer,
+                match.start(),
+                num,
+                citation_count,
+                source_bib_numbers,
+                prev_bib_end=prev_bib_end,
+            )
+            for num in nums
+        )
+        if is_bib:
+            bibliography_refs.update(nums)
+            prev_bib_end = match.end()
+        else:
+            referenced.update(nums)
+            prev_bib_end = None
+
+    return sorted(referenced), sorted(bibliography_refs)
+
 
 def extract_citation_indices(answer: str) -> list[int]:
     """
-    Extract unique referenced source indices from inline citation markers.
+    Extract unique referenced EvidencePilot source indices from inline markers.
 
-    Accepts both explicit [Source 1] / 【Source 1】 forms and compact numeric
-    inline forms such as [1], [2], [1, 2], [Source 1, 2], and 【1】,
-    including Unicode whitespace. Ignores Markdown links like [1](url) and
-    identifier-attached subscripts like arr[0].
+    Accepts explicit [Source 1] / 【Source 1】 forms and compact numeric inline
+    forms such as [1], [2], [1, 2], [Source 1, 2], and 【1】, including Unicode
+    whitespace. Ignores Markdown links like [1](url) and subscripts like arr[0].
     """
-    if not answer:
-        return []
-
-    referenced: set[int] = set()
-    for match in _CITATION_GROUP_RE.finditer(answer):
-        group_text = match.group(1)
-        for num in re.findall(r"\d+", group_text):
-            referenced.add(int(num))
-
-    return sorted(referenced)
+    referenced, _ = _parse_citation_markers(answer)
+    return referenced
 
 
-def validate_citations(answer: str, citation_count: int):
+def validate_citations(
+    answer: str,
+    citation_count: int,
+    source_texts: list[str] | None = None,
+):
     """
     Validate inline citation markers against available retrieved sources.
 
-    Returns referenced, valid, invalid, and unused source indices.
-    Valid means at least one citation exists and every referenced source
-    index is in range [1, citation_count].
+    Distinguishes EvidencePilot source markers from paper bibliography
+    references (e.g. "[36]" or "References [36] and [42]").
+    Never ignores explicit [Source N] markers or unknown fabricated IDs.
     """
-    referenced = extract_citation_indices(answer)
+    referenced, bibliography_refs = _parse_citation_markers(
+        answer,
+        citation_count=citation_count,
+        source_texts=source_texts,
+    )
 
     valid_sources = [
         index
@@ -102,6 +272,7 @@ def validate_citations(answer: str, citation_count: int):
         "valid_sources": valid_sources,
         "invalid_sources": invalid,
         "unused_sources": unused_sources,
+        "bibliography_references": bibliography_refs,
         "has_citations": has_citations,
     }
 
@@ -129,7 +300,7 @@ class RAGEngine:
         self.client = Groq(
             api_key=GROQ_API_KEY,
             timeout=get_groq_timeout_seconds(),
-            max_retries=DEFAULT_GROQ_MAX_RETRIES,
+            max_retries=0,
         )
         self.hybrid_retriever = HybridRetriever()
         self.reranker = CrossEncoderReranker()
@@ -208,22 +379,24 @@ Question:
 Answer:
 """
 
-        response = self.client.chat.completions.create(
-            model=GROQ_MODEL,
-            temperature=0,
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "Answer strictly from retrieved evidence. "
-                        "Never fabricate facts or citations."
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": prompt,
-                },
-            ],
+        response = call_with_bounded_backoff(
+            lambda: self.client.chat.completions.create(
+                model=GROQ_MODEL,
+                temperature=0,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "Answer strictly from retrieved evidence. "
+                            "Never fabricate facts or citations."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt,
+                    },
+                ],
+            )
         )
 
         content = (
@@ -318,22 +491,24 @@ Evidence:
 {json.dumps(evidence_map, ensure_ascii=False)}
 """
 
-        response = self.client.chat.completions.create(
-            model=GROQ_MODEL,
-            temperature=0,
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "You are a strict groundedness evaluator. "
-                        "Return valid JSON only."
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": prompt,
-                },
-            ],
+        response = call_with_bounded_backoff(
+            lambda: self.client.chat.completions.create(
+                model=GROQ_MODEL,
+                temperature=0,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are a strict groundedness evaluator. "
+                            "Return valid JSON only."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt,
+                    },
+                ],
+            )
         )
 
         result = extract_json(
@@ -603,6 +778,16 @@ Evidence:
                 + context
             )
 
+        source_texts = [
+            (
+                chunk.get("text")
+                or chunk.get("content")
+                or chunk.get("chunk")
+                or ""
+            )
+            for chunk in retrieved_chunks
+        ]
+
         # First answer generation.
         generated_answer = self._generate(
             question,
@@ -611,7 +796,8 @@ Evidence:
 
         citation_validation = validate_citations(
             generated_answer,
-            len(citations)
+            len(citations),
+            source_texts=source_texts,
         )
 
         groundedness = self._evaluate_groundedness(
@@ -671,7 +857,8 @@ Evidence:
 
             corrected_validation = validate_citations(
                 corrected_answer,
-                len(citations)
+                len(citations),
+                source_texts=source_texts,
             )
 
             corrected_groundedness = (
@@ -743,7 +930,7 @@ Evidence:
                 f"[Source {source_index}]"
             )
             citation_validation = validate_citations(
-                generated_answer, len(citations)
+                generated_answer, len(citations), source_texts=source_texts
             )
             groundedness = self._evaluate_groundedness(
                 generated_answer,
