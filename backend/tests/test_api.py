@@ -1,7 +1,14 @@
 import math
 import unittest
 
+import httpx
 from fastapi.testclient import TestClient
+from groq import (
+    APIConnectionError,
+    APITimeoutError,
+    AuthenticationError,
+    RateLimitError,
+)
 
 import app.main as main_module
 
@@ -195,6 +202,52 @@ class TestAskAPI(unittest.TestCase):
             response.json()["detail"],
             "Question processing failed. Check server logs.",
         )
+
+    def test_ask_maps_groq_provider_errors_safely(self):
+        req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+        cases = [
+            (
+                AuthenticationError(
+                    "Invalid key gsk_secret",
+                    response=httpx.Response(401, request=req),
+                    body=None,
+                ),
+                502,
+                "authentication",
+            ),
+            (
+                RateLimitError(
+                    "Too many requests",
+                    response=httpx.Response(429, request=req),
+                    body=None,
+                ),
+                429,
+                "rate limit",
+            ),
+            (APITimeoutError(request=req), 504, "timed out"),
+            (APIConnectionError(request=req), 503, "temporarily unavailable"),
+        ]
+
+        for error, expected_status, expected_phrase in cases:
+            with self.subTest(error=type(error).__name__):
+                main_module.app.state.rag_engine = FakeEngine(error=error)
+                resp = self.client.post(
+                    "/ask", json={"question": "What is attention?"}
+                )
+                self.assertEqual(resp.status_code, expected_status)
+                self.assertIn(expected_phrase, resp.json()["detail"].lower())
+                self.assertNotIn("gsk_secret", resp.text)
+
+    def test_ask_rejects_invalid_json_and_wrong_field_types(self):
+        main_module.app.state.rag_engine = FakeEngine()
+        bad_type = self.client.post("/ask", json={"question": 12345})
+        self.assertEqual(bad_type.status_code, 422)
+        bad_json = self.client.post(
+            "/ask",
+            content="{not valid json",
+            headers={"Content-Type": "application/json"},
+        )
+        self.assertEqual(bad_json.status_code, 422)
 
     def test_ask_abstention_payload_serializes_cleanly(self):
         main_module.app.state.rag_engine = FakeEngine(

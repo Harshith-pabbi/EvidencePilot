@@ -110,6 +110,34 @@ class TestRelevanceGate(unittest.TestCase):
         self.assertEqual(result["relevant_chunk_count"], 1)
         self.assertEqual(result["total_chunk_count"], 2)
 
+    def test_answer_abstains_without_llm_call_on_low_relevance(self):
+        engine = RAGEngine.__new__(RAGEngine)
+        engine.retrieve = lambda question, top_k=5, candidate_k=15: [
+            {
+                "text": "Irrelevant text",
+                "source": "paper.pdf",
+                "page": 1,
+                "chunk_id": "c1",
+                "reranker_score": -11.19,
+            }
+        ]
+        llm_called = False
+
+        def fail_generate(*args, **kwargs):
+            nonlocal llm_called
+            llm_called = True
+            raise AssertionError("LLM must not be called for low-relevance evidence")
+
+        engine._generate = fail_generate
+
+        result = engine.answer("What is the current population of Hyderabad in 2026?")
+
+        self.assertFalse(llm_called)
+        self.assertEqual(result["verification_status"], "insufficient_relevance")
+        self.assertEqual(result["cited_sources"], [])
+        self.assertEqual(result["relevance"]["decision"], "reject")
+        self.assertAlmostEqual(result["relevance"]["max_score"], -11.19)
+
     def test_answer_abstains_on_empty_chunks(self):
         engine = RAGEngine.__new__(RAGEngine)
         engine.retrieve = lambda question, top_k=5, candidate_k=15: []

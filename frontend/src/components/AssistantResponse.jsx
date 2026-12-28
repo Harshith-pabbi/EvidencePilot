@@ -9,6 +9,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
+import { deriveCitationView } from "../api/citations";
 
 const STATUS_META = {
   judge_passed: {
@@ -75,11 +76,17 @@ export default function AssistantResponse({ data }) {
   };
   const StatusIcon = meta.Icon;
 
-  const citations = data.citations || [];
   const chunks = data.retrieved_chunks || [];
   const validation = data.citation_validation;
   const groundedness = data.groundedness;
   const relevance = data.relevance;
+  const {
+    citedSources,
+    citedIndexSet,
+    invalidSources,
+    unusedCount,
+    summaryText,
+  } = deriveCitationView(data);
 
   return (
     <div className="message-row assistant">
@@ -144,14 +151,7 @@ export default function AssistantResponse({ data }) {
 
             {validation && (
               <div className="verification-item">
-                <strong>Citations:</strong>{" "}
-                <span>
-                  {validation.valid
-                    ? `Valid (${(validation.referenced_sources || []).length} referenced)`
-                    : validation.has_citations
-                      ? `Invalid source references: ${(validation.invalid_sources || []).join(", ")}`
-                      : "None cited"}
-                </span>
+                <strong>Citations:</strong> <span>{summaryText}</span>
               </div>
             )}
           </div>
@@ -160,11 +160,19 @@ export default function AssistantResponse({ data }) {
         <div className="citations-section">
           <div className="section-mini-label">
             <FileText size={13} />
-            Citations ({citations.length})
+            Cited Sources ({citedSources.length})
           </div>
-          {citations.length > 0 ? (
+
+          {invalidSources.length > 0 && (
+            <p className="citation-warning" role="alert">
+              Invalid citation references detected:{" "}
+              {invalidSources.map((idx) => `[${idx}]`).join(", ")}
+            </p>
+          )}
+
+          {citedSources.length > 0 ? (
             <ul className="citations-list">
-              {citations.map((citation, idx) => (
+              {citedSources.map((citation, idx) => (
                 <li
                   key={`${citation.chunk_id || "c"}-${citation.source_index ?? idx}`}
                   className="citation-item"
@@ -184,7 +192,17 @@ export default function AssistantResponse({ data }) {
             </ul>
           ) : (
             <p className="empty-inline-note">
-              No citations were returned for this response.
+              {validation && validation.has_citations && invalidSources.length > 0
+                ? "No valid citations matched the retrieved sources."
+                : "No sources were cited in the answer."}
+            </p>
+          )}
+
+          {unusedCount > 0 && (
+            <p className="empty-inline-note unused-note">
+              {unusedCount} additional retrieved{" "}
+              {unusedCount === 1 ? "passage was" : "passages were"} not cited in
+              this answer.
             </p>
           )}
         </div>
@@ -210,30 +228,40 @@ export default function AssistantResponse({ data }) {
 
             {showEvidence && (
               <div className="evidence-list">
-                {chunks.map((chunk, idx) => (
-                  <article
-                    className="evidence-card"
-                    key={`${chunk.chunk_id || "chunk"}-${idx}`}
-                  >
-                    <div className="evidence-header">
-                      <span>
-                        <strong>
-                          {typeof chunk.source === "string"
-                            ? chunk.source
-                            : "Document"}
-                        </strong>
-                        {chunk.page != null ? ` · p. ${chunk.page}` : ""}
-                        {chunk.chunk_id ? ` · ${chunk.chunk_id}` : ""}
-                      </span>
-                      <span className="evidence-score">
-                        Reranker: {formatScore(chunk.reranker_score)}
-                      </span>
-                    </div>
-                    <p className="evidence-text">
-                      {chunk.text || "No passage text available."}
-                    </p>
-                  </article>
-                ))}
+                {chunks.map((chunk, idx) => {
+                  const sourceIndex = idx + 1;
+                  const isCited = citedIndexSet.has(sourceIndex);
+                  return (
+                    <article
+                      className="evidence-card"
+                      key={`${chunk.chunk_id || "chunk"}-${idx}`}
+                    >
+                      <div className="evidence-header">
+                        <span className="evidence-title">
+                          <span
+                            className={`cited-tag ${isCited ? "cited" : "unused"}`}
+                          >
+                            Source {sourceIndex} ·{" "}
+                            {isCited ? "Cited" : "Not cited"}
+                          </span>
+                          <strong>
+                            {typeof chunk.source === "string"
+                              ? chunk.source
+                              : "Document"}
+                          </strong>
+                          {chunk.page != null ? ` · p. ${chunk.page}` : ""}
+                          {chunk.chunk_id ? ` · ${chunk.chunk_id}` : ""}
+                        </span>
+                        <span className="evidence-score">
+                          Reranker: {formatScore(chunk.reranker_score)}
+                        </span>
+                      </div>
+                      <p className="evidence-text">
+                        {chunk.text || "No passage text available."}
+                      </p>
+                    </article>
+                  );
+                })}
               </div>
             )}
           </div>

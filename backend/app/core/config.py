@@ -20,11 +20,31 @@ METADATA_FILE = PROCESSED_DATA_DIR / "metadata.json"
 EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 RERANKER_MODEL_NAME = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_TIMEOUT_SECONDS = 30.0
+DEFAULT_GROQ_MAX_RETRIES = 1
 DEFAULT_MIN_RELEVANCE_SCORE = -5.0
 DEFAULT_CORS_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+
+
+def get_groq_timeout_seconds() -> float:
+    """Parse and validate GROQ_TIMEOUT_SECONDS from the environment."""
+    raw = os.getenv("GROQ_TIMEOUT_SECONDS")
+    if raw is None or not raw.strip():
+        return DEFAULT_GROQ_TIMEOUT_SECONDS
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise ValueError(
+            f"Invalid GROQ_TIMEOUT_SECONDS value {raw!r}: must be a positive number."
+        ) from exc
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(
+            f"Invalid GROQ_TIMEOUT_SECONDS value {raw!r}: must be a positive finite number."
+        )
+    return value
 
 
 def get_min_relevance_score() -> float:

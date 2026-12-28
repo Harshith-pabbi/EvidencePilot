@@ -4,6 +4,12 @@ from typing import Any, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from groq import (
+    APIConnectionError,
+    APITimeoutError,
+    AuthenticationError,
+    RateLimitError,
+)
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.config import get_cors_origins
@@ -89,13 +95,16 @@ class CitationItem(BaseModel):
     source: Any = "Unknown source"
     page: Optional[int] = None
     chunk_id: Optional[str] = None
+    cited: Optional[bool] = None
     model_config = ConfigDict(extra="ignore")
 
 
 class CitationValidation(BaseModel):
     valid: bool
     referenced_sources: list[int] = Field(default_factory=list)
+    valid_sources: list[int] = Field(default_factory=list)
     invalid_sources: list[int] = Field(default_factory=list)
+    unused_sources: list[int] = Field(default_factory=list)
     has_citations: bool
     model_config = ConfigDict(extra="ignore")
 
@@ -149,6 +158,7 @@ class AskResponse(BaseModel):
 
     answer: str
     citations: list[CitationItem] = Field(default_factory=list)
+    cited_sources: list[CitationItem] = Field(default_factory=list)
     retrieved_chunks: list[dict[str, Any]] = Field(default_factory=list)
     citation_validation: Optional[CitationValidation] = None
     groundedness: Optional[GroundednessInfo] = None
@@ -187,12 +197,43 @@ def ask_question(request: AskRequest, http_request: Request):
         result = engine.answer(request.question)
         raw_chunks = result.get("retrieved_chunks") or []
         sanitized_chunks = [_sanitize_chunk(chunk) for chunk in raw_chunks]
+        raw_citations = result.get("citations") or []
+        raw_validation = result.get("citation_validation")
+        raw_cited = result.get("cited_sources")
+
+        if raw_cited is None and isinstance(raw_validation, dict):
+            valid_indices = raw_validation.get("valid_sources")
+            if valid_indices is None:
+                citation_indices = {
+                    item.get("source_index")
+                    for item in raw_citations
+                    if isinstance(item, dict)
+                    and isinstance(item.get("source_index"), int)
+                }
+                valid_indices = [
+                    idx
+                    for idx in (raw_validation.get("referenced_sources") or [])
+                    if idx in citation_indices
+                ]
+            valid_set = set(valid_indices)
+            raw_citations = [
+                {**item, "cited": item.get("source_index") in valid_set}
+                if isinstance(item, dict) and item.get("cited") is None
+                else item
+                for item in raw_citations
+            ]
+            raw_cited = [
+                item
+                for item in raw_citations
+                if isinstance(item, dict) and item.get("source_index") in valid_set
+            ]
 
         return AskResponse(
             answer=result.get("answer", ""),
-            citations=result.get("citations") or [],
+            citations=raw_citations,
+            cited_sources=raw_cited or [],
             retrieved_chunks=sanitized_chunks,
-            citation_validation=result.get("citation_validation"),
+            citation_validation=raw_validation,
             groundedness=result.get("groundedness"),
             verification_status=result.get("verification_status"),
             regeneration_attempts=int(result.get("regeneration_attempts") or 0),
@@ -201,8 +242,32 @@ def ask_question(request: AskRequest, http_request: Request):
 
     except HTTPException:
         raise
+    except AuthenticationError as exc:
+        print(f"LLM authentication error: {type(exc).__name__}")
+        raise HTTPException(
+            status_code=502,
+            detail="LLM provider authentication failed. Check server API key configuration.",
+        ) from exc
+    except RateLimitError as exc:
+        print(f"LLM rate limit error: {type(exc).__name__}")
+        raise HTTPException(
+            status_code=429,
+            detail="LLM provider rate limit reached. Please try again shortly.",
+        ) from exc
+    except APITimeoutError as exc:
+        print(f"LLM timeout error: {type(exc).__name__}")
+        raise HTTPException(
+            status_code=504,
+            detail="LLM provider request timed out. Please try again.",
+        ) from exc
+    except APIConnectionError as exc:
+        print(f"LLM connection error: {type(exc).__name__}")
+        raise HTTPException(
+            status_code=503,
+            detail="LLM provider is temporarily unavailable. Please try again.",
+        ) from exc
     except Exception as exc:
-        print(f"Question processing error: {exc}")
+        print(f"Question processing error: {type(exc).__name__}")
 
         raise HTTPException(
             status_code=500,

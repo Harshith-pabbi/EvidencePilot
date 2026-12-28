@@ -7,7 +7,13 @@ import re
 from dotenv import load_dotenv
 from groq import Groq
 
-from app.core.config import DEFAULT_GROQ_MODEL, PROJECT_ROOT, get_min_relevance_score
+from app.core.config import (
+    DEFAULT_GROQ_MAX_RETRIES,
+    DEFAULT_GROQ_MODEL,
+    PROJECT_ROOT,
+    get_groq_timeout_seconds,
+    get_min_relevance_score,
+)
 from app.retrieval.hybrid_search import HybridRetriever
 from app.retrieval.reranker import CrossEncoderReranker
 from app.generation.candidate_selection import select_candidate
@@ -30,34 +36,72 @@ GROQ_MODEL = os.getenv(
 MIN_RELEVANCE_SCORE = get_min_relevance_score()
 
 
+_CITATION_GROUP_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(?:\[|【)"
+    r"(\s*(?:Source\s*)?\d+(?:\s*[,;]\s*(?:Source\s*)?\d+)*\s*)"
+    r"(?:\]|】)(?!\()",
+    flags=re.IGNORECASE,
+)
+
+
+def extract_citation_indices(answer: str) -> list[int]:
+    """
+    Extract unique referenced source indices from inline citation markers.
+
+    Accepts both explicit [Source 1] / 【Source 1】 forms and compact numeric
+    inline forms such as [1], [2], [1, 2], [Source 1, 2], and 【1】,
+    including Unicode whitespace. Ignores Markdown links like [1](url) and
+    identifier-attached subscripts like arr[0].
+    """
+    if not answer:
+        return []
+
+    referenced: set[int] = set()
+    for match in _CITATION_GROUP_RE.finditer(answer):
+        group_text = match.group(1)
+        for num in re.findall(r"\d+", group_text):
+            referenced.add(int(num))
+
+    return sorted(referenced)
+
+
 def validate_citations(answer: str, citation_count: int):
     """
-    Validate citation markers in an answer.
+    Validate inline citation markers against available retrieved sources.
 
-    Accepts ASCII [Source 1] and full-width 【Source 1】 brackets,
-    including Unicode whitespace. Valid means at least one citation
-    exists and every referenced source index is in range.
+    Returns referenced, valid, invalid, and unused source indices.
+    Valid means at least one citation exists and every referenced source
+    index is in range [1, citation_count].
     """
-    markers = re.findall(
-        r"(?:\[|【)\s*Source\s*(\d+)\s*(?:\]|】)",
-        answer,
-        flags=re.IGNORECASE,
-    )
+    referenced = extract_citation_indices(answer)
 
-    referenced = {int(marker) for marker in markers}
+    valid_sources = [
+        index
+        for index in referenced
+        if 1 <= index <= citation_count
+    ]
 
-    invalid = sorted(
+    invalid = [
         index
         for index in referenced
         if index < 1 or index > citation_count
-    )
+    ]
 
-    has_citations = bool(markers)
+    referenced_set = set(referenced)
+    unused_sources = [
+        index
+        for index in range(1, max(citation_count, 0) + 1)
+        if index not in referenced_set
+    ]
+
+    has_citations = bool(referenced)
 
     return {
         "valid": has_citations and not invalid,
-        "referenced_sources": sorted(referenced),
+        "referenced_sources": referenced,
+        "valid_sources": valid_sources,
         "invalid_sources": invalid,
+        "unused_sources": unused_sources,
         "has_citations": has_citations,
     }
 
@@ -82,7 +126,11 @@ class RAGEngine:
                 "Check your project-root .env file."
             )
 
-        self.client = Groq(api_key=GROQ_API_KEY)
+        self.client = Groq(
+            api_key=GROQ_API_KEY,
+            timeout=get_groq_timeout_seconds(),
+            max_retries=DEFAULT_GROQ_MAX_RETRIES,
+        )
         self.hybrid_retriever = HybridRetriever()
         self.reranker = CrossEncoderReranker()
 
@@ -133,7 +181,8 @@ Rules:
 - Do not invent facts or unsupported explanations.
 - If evidence is insufficient, say so.
 - Cite factual claims inline using [Source 1], [Source 2], etc.
-- Use only source indices present in the context.
+- Always include the word "Source" inside brackets (not bare [1]) and use only source indices present in the context.
+- Do not copy paper bibliography numbers as citation markers.
 - Do not create a separate evidence section.
 - Do not repeat yourself.
 - Avoid raw LaTeX delimiters.
@@ -177,9 +226,14 @@ Answer:
             ],
         )
 
-        return (
+        content = (
             response.choices[0].message.content or ""
         ).strip()
+
+        if not content:
+            raise RuntimeError("LLM returned an empty response.")
+
+        return content
 
     def _evaluate_groundedness(
         self,
@@ -190,19 +244,32 @@ Answer:
 
         evidence_map = {}
 
-        for citation in citations:
+        for position, citation in enumerate(citations):
+            source_index = citation.get("source_index", position + 1)
+            chunk = (
+                retrieved_chunks[position]
+                if position < len(retrieved_chunks)
+                else None
+            )
 
-            matching = [
-                chunk
-                for chunk in retrieved_chunks
-                if chunk.get("chunk_id") == citation.get("chunk_id")
-            ]
+            if chunk is not None and (
+                citation.get("chunk_id") is None
+                or chunk.get("chunk_id") == citation.get("chunk_id")
+            ):
+                matching = [chunk]
+            else:
+                matching = [
+                    candidate
+                    for candidate in retrieved_chunks
+                    if citation.get("chunk_id") is not None
+                    and candidate.get("chunk_id") == citation.get("chunk_id")
+                ]
 
-            evidence_map[str(citation["source_index"])] = {
+            evidence_map[str(source_index)] = {
                 "citation": citation,
                 "text": [
-                    chunk.get("text", "")
-                    for chunk in matching
+                    item.get("text", "")
+                    for item in matching
                 ],
             }
 
@@ -409,6 +476,7 @@ Evidence:
                     "documents due to a retrieval error. Please try again."
                 ),
                 "citations": [],
+                "cited_sources": [],
                 "citation_validation": validate_citations("", 0),
                 "groundedness": None,
                 "verification_status": "retrieval_failure",
@@ -436,6 +504,7 @@ Evidence:
                     "in the indexed documents."
                 ),
                 "citations": [],
+                "cited_sources": [],
                 "citation_validation": validate_citations("", 0),
                 "groundedness": None,
                 "verification_status": "no_evidence",
@@ -472,6 +541,7 @@ Evidence:
             return {
                 "answer": message,
                 "citations": [],
+                "cited_sources": [],
                 "citation_validation": validate_citations("", 0),
                 "groundedness": None,
                 "verification_status": status,
@@ -580,6 +650,10 @@ Evidence:
                 ),
                 "missing_citations": (
                     not citation_validation["has_citations"]
+                ),
+                "valid_source_range": f"1..{len(citations)}",
+                "citation_format_hint": (
+                    "Cite factual claims inline using [Source 1], [Source 2], etc."
                 ),
                 "judge_summary": groundedness.get("summary"),
             }
@@ -725,9 +799,26 @@ Evidence:
         else:
             verification_status = "citation_failure"
 
+        valid_cited_indices = set(
+            citation_validation.get("valid_sources", [])
+        )
+        enriched_citations = [
+            {
+                **citation,
+                "cited": citation.get("source_index") in valid_cited_indices,
+            }
+            for citation in citations
+        ]
+        cited_sources = [
+            citation
+            for citation in enriched_citations
+            if citation["cited"]
+        ]
+
         return {
             "answer": generated_answer,
-            "citations": citations,
+            "citations": enriched_citations,
+            "cited_sources": cited_sources,
             "citation_validation": citation_validation,
             "groundedness": groundedness,
             "verification_status": verification_status,

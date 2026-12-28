@@ -54,6 +54,9 @@ function normalizeAskResponse(payload) {
   return {
     answer: payload.answer,
     citations: Array.isArray(payload.citations) ? payload.citations : [],
+    cited_sources: Array.isArray(payload.cited_sources)
+      ? payload.cited_sources
+      : [],
     retrieved_chunks: Array.isArray(payload.retrieved_chunks)
       ? payload.retrieved_chunks
       : [],
@@ -194,6 +197,24 @@ export async function askQuestion(
       throw new ApiError(
         detail || "Please check your question and try again (HTTP 422).",
         { code: "HTTP_422", status: 422 }
+      );
+    }
+    if (response.status === 429) {
+      throw new ApiError(
+        detail || "Too many requests right now. Please try again shortly.",
+        { code: "HTTP_429", status: 429 }
+      );
+    }
+    if (response.status === 502) {
+      throw new ApiError(
+        detail || "The LLM provider rejected authentication (HTTP 502).",
+        { code: "HTTP_502", status: 502 }
+      );
+    }
+    if (response.status === 504) {
+      throw new ApiError(
+        detail || "The LLM provider timed out (HTTP 504). Please try again.",
+        { code: "HTTP_504", status: 504 }
       );
     }
     if (response.status === 503) {
